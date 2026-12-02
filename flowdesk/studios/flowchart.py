@@ -450,6 +450,13 @@ class FlowchartStudio(QWidget):
         if name: label.setObjectName(name)
         return label
 
+    # Compatibility methods used by the main window's quick-add toolbar.
+    def add_process(self):
+        self.add_from_palette("process")
+
+    def add_decision(self):
+        self.add_from_palette("decision")
+
     def add_from_palette(self, kind):
         text, fill = NODE_DEFAULTS[kind]
         offset = len(self.nodes) % 5
