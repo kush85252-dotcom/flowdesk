@@ -59,6 +59,9 @@ class FlowNode(QGraphicsItem):
         self.stroke = stroke
         self.width, self.height = self.WIDTH, self.HEIGHT
         self.edges = []
+        self.connection_hover = False
+        self.connection_target = False
+        self.setAcceptHoverEvents(True)
         self.setFlags(
             QGraphicsItem.GraphicsItemFlag.ItemIsMovable
             | QGraphicsItem.GraphicsItemFlag.ItemIsSelectable
@@ -67,9 +70,46 @@ class FlowNode(QGraphicsItem):
         self.setZValue(2)
 
     def boundingRect(self):
-        extra = 8
+        # Extra room is reserved for the four floating connection handles.
+        extra = 23
         return QRectF(-self.width / 2 - extra, -self.height / 2 - extra,
                       self.width + extra * 2, self.height + extra * 2)
+
+    def hoverEnterEvent(self, event):
+        self.connection_hover = True
+        self.update()
+        super().hoverEnterEvent(event)
+
+    def hoverLeaveEvent(self, event):
+        self.connection_hover = False
+        self.update()
+        super().hoverLeaveEvent(event)
+
+    def boundary_point(self, direction):
+        """Return the exact outline intersection along a ray from the node centre."""
+        dx, dy = direction.x(), direction.y()
+        length = math.hypot(dx, dy)
+        if length < 1e-6:
+            return QPointF(0, 0)
+        dx, dy = dx / length, dy / length
+        path = self.outline()
+        low, high = 0.0, max(self.width, self.height) * 1.5
+        for _ in range(24):
+            mid = (low + high) / 2
+            if path.contains(QPointF(dx * mid, dy * mid)):
+                low = mid
+            else:
+                high = mid
+        return QPointF(dx * low, dy * low)
+
+    def port_points(self):
+        gap = 15
+        return {
+            "north": QPointF(0, -self.height / 2 - gap),
+            "east": QPointF(self.width / 2 + gap, 0),
+            "south": QPointF(0, self.height / 2 + gap),
+            "west": QPointF(-self.width / 2 - gap, 0),
+        }
 
     def outline(self):
         w, h = self.width, self.height
@@ -131,15 +171,27 @@ class FlowNode(QGraphicsItem):
         painter.drawText(QRectF(-self.width/2+12, -self.height/2+8,
                                 self.width-24, self.height-16),
                          Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.text)
-        if selected:
-            # Visible connection ports make the drag-to-connect interaction discoverable.
-            painter.setBrush(QBrush(color("#f4f8ff")))
-            painter.setPen(QPen(color(ACCENT), 2))
-            for point in (
-                QPointF(0, -self.height/2), QPointF(self.width/2, 0),
-                QPointF(0, self.height/2), QPointF(-self.width/2, 0),
-            ):
-                painter.drawEllipse(point, 6.0, 6.0)
+        if selected or self.connection_hover:
+            # Draw subtle floating arrows outside the shape, like a diagram editor.
+            directions = {
+                "north": (QPointF(0, -1),),
+                "east": (QPointF(1, 0),),
+                "south": (QPointF(0, 1),),
+                "west": (QPointF(-1, 0),),
+            }
+            for name, point in self.port_points().items():
+                active = self.connection_target
+                painter.setPen(QPen(color("#74b4ff" if active else "#9bbce4"), 1.5))
+                painter.setBrush(QBrush(color("#173b60" if active else "#13263d")))
+                painter.drawEllipse(point, 8.5, 8.5)
+                direction = directions[name][0]
+                tip = QPointF(point.x() + direction.x()*3.5, point.y() + direction.y()*3.5)
+                back = QPointF(point.x() - direction.x()*2.5, point.y() - direction.y()*2.5)
+                side_a = QPointF(back.x() - direction.y()*3.2, back.y() + direction.x()*3.2)
+                side_b = QPointF(back.x() + direction.y()*3.2, back.y() - direction.x()*3.2)
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QBrush(color("#e8f3ff")))
+                painter.drawPolygon(QPolygonF([tip, side_a, side_b]))
 
     def itemChange(self, change, value):
         result = super().itemChange(change, value)
@@ -150,34 +202,67 @@ class FlowNode(QGraphicsItem):
 
 
 class FlowEdge(QGraphicsPathItem):
-    def __init__(self, source, target, label="", style="elbow"):
+    def __init__(self, source, target, label="", style="elbow", source_port="auto"):
         super().__init__()
         self.source, self.target = source, target
         self.label, self.style = label, style
+        self.source_port = source_port
         self.stroke = "#91a9c6"
         self.source.edges.append(self)
         self.target.edges.append(self)
         self.setZValue(1)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
         self.update_path()
 
     def update_path(self):
         a, b = self.source.scenePos(), self.target.scenePos()
-        dx, dy = b.x()-a.x(), b.y()-a.y()
-        start = QPointF(a.x(), a.y())
-        end = QPointF(b.x(), b.y())
+        delta = QPointF(b.x() - a.x(), b.y() - a.y())
+        if self.source_port == "auto":
+            source_direction = delta
+        else:
+            source_direction = {
+                "north": QPointF(0, -1), "east": QPointF(1, 0),
+                "south": QPointF(0, 1), "west": QPointF(-1, 0),
+            }.get(self.source_port, delta)
+        target_direction = QPointF(-delta.x(), -delta.y())
+        start_local = self.source.boundary_point(source_direction)
+        end_local = self.target.boundary_point(target_direction)
+        start = self.source.mapToScene(start_local)
+        end = self.target.mapToScene(end_local)
+        dx, dy = end.x()-start.x(), end.y()-start.y()
+        path = QPainterPath(start)
         if self.style == "straight":
-            path = QPainterPath(start)
             path.lineTo(end)
         elif self.style == "curved":
-            path = QPainterPath(start)
-            path.cubicTo(QPointF(a.x()+dx*.45, a.y()),
-                         QPointF(b.x()-dx*.45, b.y()), end)
+            distance = max(36.0, math.hypot(dx, dy) * .42)
+            sx = 1 if source_direction.x() >= 0 else -1
+            sy = 1 if source_direction.y() >= 0 else -1
+            if abs(source_direction.x()) >= abs(source_direction.y()):
+                c1 = QPointF(start.x() + sx*distance, start.y())
+                c2 = QPointF(end.x() - sx*distance, end.y())
+            else:
+                c1 = QPointF(start.x(), start.y() + sy*distance)
+                c2 = QPointF(end.x(), end.y() - sy*distance)
+            path.cubicTo(c1, c2, end)
         else:
-            mid_y = (a.y()+b.y())/2
-            path = QPainterPath(start)
-            path.lineTo(a.x(), mid_y)
-            path.lineTo(b.x(), mid_y)
+            # Orthogonal routing leaves each shape in the direction of its port.
+            if abs(source_direction.x()) >= abs(source_direction.y()):
+                lead = QPointF(start.x() + (18 if source_direction.x() >= 0 else -18), start.y())
+                tail = QPointF(end.x() + (18 if target_direction.x() >= 0 else -18), end.y())
+                mid_x = (lead.x() + tail.x()) / 2
+                path.lineTo(lead)
+                path.lineTo(mid_x, lead.y())
+                path.lineTo(mid_x, tail.y())
+                path.lineTo(tail)
+            else:
+                lead = QPointF(start.x(), start.y() + (18 if source_direction.y() >= 0 else -18))
+                tail = QPointF(end.x(), end.y() + (18 if target_direction.y() >= 0 else -18))
+                mid_y = (lead.y() + tail.y()) / 2
+                path.lineTo(lead)
+                path.lineTo(lead.x(), mid_y)
+                path.lineTo(tail.x(), mid_y)
+                path.lineTo(tail)
             path.lineTo(end)
         self.setPath(path)
         self.update()
@@ -213,7 +298,7 @@ class FlowEdge(QGraphicsPathItem):
 class FlowScene(QGraphicsScene):
     node_selected = Signal(object)
     connect_clicked = Signal(object)
-    connect_dragged = Signal(object, object)
+    connect_dragged = Signal(object, object, str)
     edit_committed = Signal()
 
     def __init__(self):
@@ -223,30 +308,56 @@ class FlowScene(QGraphicsScene):
         self.connect_source = None
         self._drag_connect_source = None
         self._drag_connect_preview = None
+        self._drag_connect_port = "auto"
+        self._hover_candidates = []
 
     def _node_at(self, position):
-        item = self.itemAt(position, self.views()[0].transform()) if self.views() else None
-        while item and not isinstance(item, FlowNode):
-            item = item.parentItem()
-        return item if isinstance(item, FlowNode) else None
+        if not self.views():
+            return None
+        view = self.views()[0]
+        for item in self.items(position, Qt.ItemSelectionMode.IntersectsItemShape,
+                               Qt.SortOrder.DescendingOrder, view.transform()):
+            if isinstance(item, FlowNode):
+                return item
+        return None
+
+    def _port_at(self, node, scene_position):
+        local = node.mapFromScene(scene_position)
+        for name, point in node.port_points().items():
+            if math.hypot(local.x()-point.x(), local.y()-point.y()) <= 12:
+                return name
+        return None
+
+    def _set_connection_target(self, node):
+        for candidate in self._hover_candidates:
+            if candidate is not node and candidate.connection_target:
+                candidate.connection_target = False
+                candidate.update()
+        self._hover_candidates = [node] if node else []
+        if node and not node.connection_target:
+            node.connection_target = True
+            node.update()
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and not self.connect_mode:
             node = self._node_at(event.scenePos())
             if node:
-                local = node.mapFromScene(event.scenePos())
-                ports = (
-                    QPointF(0, -node.height/2), QPointF(node.width/2, 0),
-                    QPointF(0, node.height/2), QPointF(-node.width/2, 0),
-                )
-                if any(math.hypot(local.x()-p.x(), local.y()-p.y()) <= 13 for p in ports):
+                port = self._port_at(node, event.scenePos())
+                if port:
                     self._drag_connect_source = node
+                    self._drag_connect_port = port
                     self._drag_connect_preview = QGraphicsPathItem()
-                    preview_pen = QPen(color(ACCENT), 2, Qt.PenStyle.DashLine)
+                    preview_pen = QPen(color("#79b8ff"), 2.2, Qt.PenStyle.DashLine)
+                    preview_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
                     self._drag_connect_preview.setPen(preview_pen)
                     self._drag_connect_preview.setZValue(5)
+                    self._drag_connect_preview.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
                     self.addItem(self._drag_connect_preview)
-                    self._drag_connect_preview.setPath(QPainterPath(event.scenePos()))
+                    start = node.mapToScene(node.boundary_point({
+                        "north": QPointF(0, -1), "east": QPointF(1, 0),
+                        "south": QPointF(0, 1), "west": QPointF(-1, 0),
+                    }[port]))
+                    self._drag_connect_preview.setPath(QPainterPath(start))
                     node.setSelected(True)
                     self.node_selected.emit(node)
                     event.accept()
@@ -272,11 +383,28 @@ class FlowScene(QGraphicsScene):
 
     def mouseMoveEvent(self, event):
         if self._drag_connect_source and self._drag_connect_preview:
-            path = QPainterPath(self._drag_connect_source.scenePos())
-            path.lineTo(event.scenePos())
+            target = self._node_at(event.scenePos())
+            self._set_connection_target(target if target is not self._drag_connect_source else None)
+            source = self._drag_connect_source
+            start = source.mapToScene(source.boundary_point({
+                "north": QPointF(0, -1), "east": QPointF(1, 0),
+                "south": QPointF(0, 1), "west": QPointF(-1, 0),
+            }[self._drag_connect_port]))
+            end = target.mapToScene(target.boundary_point(
+                QPointF(start.x()-target.scenePos().x(), start.y()-target.scenePos().y())
+            )) if target and target is not source else event.scenePos()
+            path = QPainterPath(start)
+            if target and target is not source:
+                midpoint = QPointF((start.x()+end.x())/2, (start.y()+end.y())/2)
+                path.lineTo(midpoint)
+                path.lineTo(end)
+            else:
+                path.lineTo(end)
             self._drag_connect_preview.setPath(path)
             event.accept()
             return
+        target = self._node_at(event.scenePos())
+        self._set_connection_target(target)
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
@@ -286,9 +414,12 @@ class FlowScene(QGraphicsScene):
             if self._drag_connect_preview:
                 self.removeItem(self._drag_connect_preview)
                 self._drag_connect_preview = None
+            self._set_connection_target(None)
+            port = self._drag_connect_port
             self._drag_connect_source = None
+            self._drag_connect_port = "auto"
             if target and target is not source:
-                self.connect_dragged.emit(source, target)
+                self.connect_dragged.emit(source, target, port)
             event.accept()
             self.edit_committed.emit()
             return
@@ -432,13 +563,13 @@ class FlowchartStudio(QWidget):
         self.shape_list.addStretch()
         scroll.setWidget(shape_body)
         left_layout.addWidget(scroll, 1)
-        left_layout.addWidget(self._label("Click a shape to add it. Drag to move.", "Muted"))
+        left_layout.addWidget(self._label("Add a shape, then hover it to reveal connection arrows.", "Muted"))
 
         center = QWidget()
         center_layout = QVBoxLayout(center)
         center_layout.setContentsMargins(0, 0, 0, 0)
         center_layout.setSpacing(5)
-        self.canvas_hint = self._label("SELECT  •  DRAG TO MOVE  •  CTRL+CLICK TO MULTI-SELECT", "Muted")
+        self.canvas_hint = self._label("HOVER A SHAPE  •  DRAG A BLUE ARROW TO CONNECT  •  DRAG BODY TO MOVE", "Muted")
         center_layout.addWidget(self.canvas_hint)
         self.scene = FlowScene()
         self.view = FlowView(self.scene)
@@ -539,8 +670,8 @@ class FlowchartStudio(QWidget):
         self.inspect_item(node)
         return node
 
-    def _connect_pair(self, source, target, label="", style="elbow", stroke="#91a9c6"):
-        edge = FlowEdge(source, target, label, style)
+    def _connect_pair(self, source, target, label="", style="elbow", stroke="#91a9c6", source_port="auto"):
+        edge = FlowEdge(source, target, label, style, source_port)
         edge.stroke = stroke
         self.scene.addItem(edge)
         self.edges.append(edge)
@@ -551,7 +682,7 @@ class FlowchartStudio(QWidget):
         self.scene.connect_mode = not self.scene.connect_mode
         self.scene.connect_source = None
         self.connect_button.setText("Cancel connect" if self.scene.connect_mode else "↗ Connect")
-        self.canvas_hint.setText("CLICK SOURCE, THEN TARGET" if self.scene.connect_mode else "SELECT  •  DRAG TO MOVE  •  CTRL+CLICK TO MULTI-SELECT")
+        self.canvas_hint.setText("CLICK SOURCE, THEN TARGET" if self.scene.connect_mode else "HOVER A SHAPE  •  DRAG A BLUE ARROW TO CONNECT  •  DRAG BODY TO MOVE")
 
     def select_tool(self):
         self.scene.connect_mode = False
@@ -559,11 +690,12 @@ class FlowchartStudio(QWidget):
         self.connect_button.setText("↗ Connect")
         self.canvas_hint.setText("SELECT  •  DRAG TO MOVE  •  CTRL+CLICK TO MULTI-SELECT")
 
-    def finish_drag_connection(self, source, target):
+    def finish_drag_connection(self, source, target, source_port="auto"):
         if source is not target and not any(
-            edge.source is source and edge.target is target for edge in self.edges
+            edge.source is source and edge.target is target and edge.source_port == source_port
+            for edge in self.edges
         ):
-            self._connect_pair(source, target)
+            self._connect_pair(source, target, source_port=source_port)
             self.scene.clearSelection()
             target.setSelected(True)
             self.inspect_item(target)
@@ -692,7 +824,7 @@ class FlowchartStudio(QWidget):
                        "stroke": n.stroke, "width": n.width, "height": n.height}
                       for n in self.nodes],
             "connectors": [{"source": node_ids[e.source], "target": node_ids[e.target],
-                            "label": e.label, "style": e.style, "stroke": e.stroke}
+                            "label": e.label, "style": e.style, "stroke": e.stroke, "source_port": e.source_port}
                            for e in self.edges],
         }
 
@@ -727,7 +859,7 @@ class FlowchartStudio(QWidget):
                 source, target = by_id.get(str(record.get("source"))), by_id.get(str(record.get("target")))
                 if source and target:
                     self._connect_pair(source, target, str(record.get("label", "")),
-                                       str(record.get("style", "elbow")), str(record.get("stroke", "#91a9c6")))
+                                       str(record.get("style", "elbow")), str(record.get("stroke", "#91a9c6")), str(record.get("source_port", "auto")))
             self.scene.clearSelection(); self.current_path = path; self.fit_all()
             self.inspect_item(None); self._record_history()
         except (OSError, ValueError, TypeError, KeyError) as error:
@@ -767,7 +899,7 @@ class FlowchartStudio(QWidget):
         for record in data["connectors"]:
             if record["source"] in by_id and record["target"] in by_id:
                 self._connect_pair(by_id[record["source"]], by_id[record["target"]],
-                                   record["label"], record["style"], record["stroke"])
+                                   record["label"], record["style"], record["stroke"], record.get("source_port", "auto"))
         self.scene.clearSelection(); self.inspect_item(None)
 
     def undo(self):
