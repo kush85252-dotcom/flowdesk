@@ -316,7 +316,13 @@ class FlowchartStudio(QWidget):
             QPushButton#Secondary, QToolButton { background:#1a2a3e; border:1px solid #30445e; border-radius:7px; padding:7px 10px; color:#dce8f8; }
             QPushButton#Secondary:hover, QToolButton:hover { background:#263c57; }
             QLineEdit, QComboBox, QDoubleSpinBox { background:#0c1725; border:1px solid #30445e; border-radius:6px; padding:7px; color:#e8f0fb; }
-            QScrollArea { border:0; background:transparent; }
+            QScrollArea { border:0; background:#111e2e; }
+            QScrollArea QWidget#qt_scrollarea_viewport { background:#111e2e; }
+            QWidget#ShapePaletteBody { background:#111e2e; }
+            QScrollBar:vertical { background:#0c1725; width:9px; margin:2px; border-radius:4px; }
+            QScrollBar::handle:vertical { background:#30445e; min-height:24px; border-radius:4px; }
+            QScrollBar::handle:vertical:hover { background:#48688e; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }
         """)
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 10, 12, 12)
@@ -356,6 +362,9 @@ class FlowchartStudio(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         shape_body = QWidget()
+        shape_body.setObjectName("ShapePaletteBody")
+        shape_body.setStyleSheet("background-color: #111e2e;")
+        scroll.setStyleSheet("QScrollArea { background-color: #111e2e; border: 0; } QScrollArea QWidget#qt_scrollarea_viewport { background-color: #111e2e; }")
         self.shape_list = QVBoxLayout(shape_body)
         self.shape_list.setContentsMargins(0, 4, 0, 0)
         self.shape_list.setSpacing(6)
