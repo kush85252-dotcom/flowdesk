@@ -132,11 +132,14 @@ class FlowNode(QGraphicsItem):
                                 self.width-24, self.height-16),
                          Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.text)
         if selected:
-            painter.setBrush(QBrush(color(ACCENT)))
-            painter.setPen(Qt.PenStyle.NoPen)
-            for x in (-self.width/2, self.width/2):
-                for y in (-self.height/2, self.height/2):
-                    painter.drawEllipse(QPointF(x, y), 3.2, 3.2)
+            # Visible connection ports make the drag-to-connect interaction discoverable.
+            painter.setBrush(QBrush(color("#f4f8ff")))
+            painter.setPen(QPen(color(ACCENT), 2))
+            for point in (
+                QPointF(0, -self.height/2), QPointF(self.width/2, 0),
+                QPointF(0, self.height/2), QPointF(-self.width/2, 0),
+            ):
+                painter.drawEllipse(point, 6.0, 6.0)
 
     def itemChange(self, change, value):
         result = super().itemChange(change, value)
@@ -210,6 +213,7 @@ class FlowEdge(QGraphicsPathItem):
 class FlowScene(QGraphicsScene):
     node_selected = Signal(object)
     connect_clicked = Signal(object)
+    connect_dragged = Signal(object, object)
     edit_committed = Signal()
 
     def __init__(self):
@@ -217,8 +221,36 @@ class FlowScene(QGraphicsScene):
         self.setSceneRect(-2400, -1800, 4800, 3600)
         self.connect_mode = False
         self.connect_source = None
+        self._drag_connect_source = None
+        self._drag_connect_preview = None
+
+    def _node_at(self, position):
+        item = self.itemAt(position, self.views()[0].transform()) if self.views() else None
+        while item and not isinstance(item, FlowNode):
+            item = item.parentItem()
+        return item if isinstance(item, FlowNode) else None
 
     def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and not self.connect_mode:
+            node = self._node_at(event.scenePos())
+            if node:
+                local = node.mapFromScene(event.scenePos())
+                ports = (
+                    QPointF(0, -node.height/2), QPointF(node.width/2, 0),
+                    QPointF(0, node.height/2), QPointF(-node.width/2, 0),
+                )
+                if any(math.hypot(local.x()-p.x(), local.y()-p.y()) <= 13 for p in ports):
+                    self._drag_connect_source = node
+                    self._drag_connect_preview = QGraphicsPathItem()
+                    preview_pen = QPen(color(ACCENT), 2, Qt.PenStyle.DashLine)
+                    self._drag_connect_preview.setPen(preview_pen)
+                    self._drag_connect_preview.setZValue(5)
+                    self.addItem(self._drag_connect_preview)
+                    self._drag_connect_preview.setPath(QPainterPath(event.scenePos()))
+                    node.setSelected(True)
+                    self.node_selected.emit(node)
+                    event.accept()
+                    return
         if self.connect_mode and event.button() == Qt.MouseButton.LeftButton:
             item = self.itemAt(event.scenePos(), self.views()[0].transform()) if self.views() else None
             node = item
@@ -238,7 +270,28 @@ class FlowScene(QGraphicsScene):
         selected = self.selectedItems()
         self.node_selected.emit(selected[0] if selected else None)
 
+    def mouseMoveEvent(self, event):
+        if self._drag_connect_source and self._drag_connect_preview:
+            path = QPainterPath(self._drag_connect_source.scenePos())
+            path.lineTo(event.scenePos())
+            self._drag_connect_preview.setPath(path)
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
     def mouseReleaseEvent(self, event):
+        if self._drag_connect_source:
+            source = self._drag_connect_source
+            target = self._node_at(event.scenePos())
+            if self._drag_connect_preview:
+                self.removeItem(self._drag_connect_preview)
+                self._drag_connect_preview = None
+            self._drag_connect_source = None
+            if target and target is not source:
+                self.connect_dragged.emit(source, target)
+            event.accept()
+            self.edit_committed.emit()
+            return
         super().mouseReleaseEvent(event)
         self.edit_committed.emit()
 
@@ -392,6 +445,7 @@ class FlowchartStudio(QWidget):
         self.scene.node_selected.connect(self.inspect_item)
         self.scene.edit_committed.connect(self._record_history)
         self.scene.connect_clicked.connect(self.finish_connection)
+        self.scene.connect_dragged.connect(self.finish_drag_connection)
         center_layout.addWidget(self.view, 1)
 
         right = self._panel("FORMAT")
@@ -504,6 +558,16 @@ class FlowchartStudio(QWidget):
         self.scene.connect_source = None
         self.connect_button.setText("↗ Connect")
         self.canvas_hint.setText("SELECT  •  DRAG TO MOVE  •  CTRL+CLICK TO MULTI-SELECT")
+
+    def finish_drag_connection(self, source, target):
+        if source is not target and not any(
+            edge.source is source and edge.target is target for edge in self.edges
+        ):
+            self._connect_pair(source, target)
+            self.scene.clearSelection()
+            target.setSelected(True)
+            self.inspect_item(target)
+            self._record_history()
 
     def finish_connection(self, target):
         source = self.scene.connect_source
