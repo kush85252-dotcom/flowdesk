@@ -1,129 +1,344 @@
-"""Main Flowdesk window and studio navigation."""
+"""Main Flowdesk window and polished workspace dashboard."""
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMainWindow,
-    QPushButton, QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+    QPushButton, QStackedWidget, QVBoxLayout, QWidget,
+)
 from flowdesk.database import Database
 from flowdesk.studios.flowchart import FlowchartStudio
 
+
 STYLESHEET = """
-QMainWindow, QWidget { background:#111823; color:#e8eef7; }
-QFrame#Sidebar { background:#172231; border-right:1px solid #29384b; }
-QLabel#Brand { color:#f4f7fc; font-size:22px; font-weight:700; }
-QLabel#Tagline, QLabel#Muted { color:#93a5bb; font-size:11px; }
-QLabel#PageTitle { color:#f4f7fc; font-size:23px; font-weight:650; }
-QPushButton { background:transparent; color:#c6d2e1; border:0; border-radius:7px; padding:10px; text-align:left; }
-QPushButton:hover { background:#26364a; color:white; }
-QPushButton:checked { background:#29476d; color:white; }
-QPushButton#Primary { background:#3978c8; color:white; font-weight:600; padding:9px 13px; }
-QFrame#Toolbar { background:#172231; border:1px solid #29384b; border-radius:10px; }
-QLabel#WelcomeCard { background:#1b2a3c; border:1px solid #30445e; border-radius:12px; padding:22px; }
+* { font-family: "Segoe UI"; }
+QMainWindow, QWidget#Root, QWidget#Content { background: #0d1420; color: #e7edf7; }
+QWidget { color: #e7edf7; }
+QFrame#Sidebar {
+    background: #101a29;
+    border-right: 1px solid #202d40;
+}
+QLabel#BrandMark {
+    background: #4f8cff; color: #ffffff; border-radius: 11px;
+    font-size: 18px; font-weight: 800; min-width: 38px; max-width: 38px;
+    min-height: 38px; max-height: 38px; qproperty-alignment: AlignCenter;
+}
+QLabel#Brand { font-size: 20px; font-weight: 750; color: #f4f7ff; }
+QLabel#Tagline { color: #71839c; font-size: 9px; font-weight: 700; letter-spacing: 2px; }
+QLabel#SectionLabel {
+    color: #687c96; font-size: 9px; font-weight: 800;
+    padding: 16px 10px 7px; letter-spacing: 1.5px;
+}
+QPushButton#NavButton {
+    background: transparent; color: #91a2b9; border: 0; border-radius: 9px;
+    padding: 11px 12px; text-align: left; font-size: 12px; font-weight: 600;
+}
+QPushButton#NavButton:hover { background: #1a2940; color: #edf4ff; }
+QPushButton#NavButton:checked {
+    background: #1c3454; color: #8db9ff; border: 1px solid #294b76;
+}
+QFrame#SidebarFooter {
+    background: #142238; border: 1px solid #263b59; border-radius: 12px;
+}
+QLabel#FooterTitle { color: #dce8fb; font-size: 11px; font-weight: 700; }
+QLabel#FooterText { color: #8297b4; font-size: 10px; }
+QWidget#Content { background: #0d1420; }
+QFrame#Topbar {
+    background: #111c2b; border: 1px solid #202d40; border-radius: 13px;
+}
+QLabel#Breadcrumb { color: #9aabc2; font-size: 12px; font-weight: 600; }
+QLineEdit#Search {
+    background: #0c1522; border: 1px solid #29394f; border-radius: 9px;
+    color: #eaf1fc; padding: 9px 12px; font-size: 11px;
+}
+QLineEdit#Search:focus { border: 1px solid #548fe8; }
+QPushButton#IconButton {
+    background: #1a293d; border: 1px solid #2b3c53; border-radius: 9px;
+    color: #b7c8df; padding: 8px 11px; font-size: 12px;
+}
+QPushButton#IconButton:hover { background: #243953; color: white; }
+QPushButton#Primary {
+    background: #4c8df6; color: #ffffff; border: 1px solid #69a0ff;
+    border-radius: 9px; padding: 10px 15px; font-size: 11px; font-weight: 700;
+}
+QPushButton#Primary:hover { background: #67a0ff; }
+QPushButton#Secondary {
+    background: #19283b; color: #d5e2f4; border: 1px solid #2b405c;
+    border-radius: 9px; padding: 10px 14px; font-size: 11px; font-weight: 650;
+}
+QPushButton#Secondary:hover { background: #223751; }
+QLabel#Eyebrow { color: #79aaff; font-size: 9px; font-weight: 800; letter-spacing: 2px; }
+QLabel#HeroTitle { color: #f1f6ff; font-size: 29px; font-weight: 750; }
+QLabel#HeroCopy { color: #91a3bd; font-size: 12px; }
+QFrame#Hero {
+    background: #152842; border: 1px solid #29476d; border-radius: 17px;
+}
+QLabel#HeroPill {
+    background: #203d61; color: #a9cbff; border: 1px solid #355b89;
+    border-radius: 10px; padding: 6px 9px; font-size: 9px; font-weight: 800;
+}
+QFrame#Panel, QFrame#StudioCard {
+    background: #121e2e; border: 1px solid #223249; border-radius: 14px;
+}
+QFrame#StudioCard:hover { border: 1px solid #426a9e; background: #16263a; }
+QLabel#PanelTitle { color: #eaf1fc; font-size: 13px; font-weight: 700; }
+QLabel#PanelHint { color: #8295af; font-size: 10px; }
+QLabel#CardIcon {
+    background: #1d3554; color: #8db9ff; border-radius: 10px;
+    min-width: 35px; max-width: 35px; min-height: 35px; max-height: 35px;
+    font-size: 16px; font-weight: 700; qproperty-alignment: AlignCenter;
+}
+QLabel#CardTitle { color: #e8f0fc; font-size: 12px; font-weight: 700; }
+QLabel#CardCopy { color: #8295af; font-size: 10px; }
+QLabel#StatValue { color: #f0f5ff; font-size: 21px; font-weight: 750; }
+QLabel#StatCaption { color: #8194ae; font-size: 9px; font-weight: 650; }
+QLabel#PageTitle { color: #f1f6ff; font-size: 24px; font-weight: 750; }
+QLabel#Muted { color: #879ab4; font-size: 11px; }
+QFrame#PlaceholderHero {
+    background: #14253b; border: 1px solid #29415f; border-radius: 16px;
+}
+QScrollArea { border: 0; background: transparent; }
 """
 
-class PlaceholderPage(QWidget):
-    def __init__(self, title, description):
+
+def make_label(text, object_name=None):
+    label = QLabel(text)
+    if object_name:
+        label.setObjectName(object_name)
+    return label
+
+
+def make_button(text, object_name="Secondary"):
+    button = QPushButton(text)
+    button.setObjectName(object_name)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    return button
+
+
+class StudioCard(QFrame):
+    def __init__(self, icon, title, description, action_text, callback):
         super().__init__()
+        self.setObjectName("StudioCard")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(34, 30, 34, 30)
-        heading = QLabel(title)
-        heading.setObjectName("PageTitle")
-        detail = QLabel(description)
-        detail.setObjectName("Muted")
+        layout.setContentsMargins(16, 15, 16, 15)
+        layout.setSpacing(9)
+        top = QHBoxLayout()
+        top.addWidget(make_label(icon, "CardIcon"))
+        top.addStretch()
+        top.addWidget(make_label("↗", "Muted"))
+        layout.addLayout(top)
+        layout.addWidget(make_label(title, "CardTitle"))
+        detail = make_label(description, "CardCopy")
         detail.setWordWrap(True)
-        layout.addWidget(heading)
         layout.addWidget(detail)
         layout.addStretch()
+        action = make_button(action_text, "Secondary")
+        action.clicked.connect(callback)
+        layout.addWidget(action)
+
 
 class HomePage(QWidget):
-    def __init__(self):
+    def __init__(self, open_flowchart):
+        super().__init__()
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(30, 27, 30, 28)
+        outer.setSpacing(18)
+
+        greeting = QHBoxLayout()
+        intro = QVBoxLayout()
+        intro.setSpacing(5)
+        intro.addWidget(make_label("YOUR CREATIVE WORKSPACE", "Eyebrow"))
+        intro.addWidget(make_label("Good ideas need a place.", "HeroTitle"))
+        intro.addWidget(make_label("Think clearly. Connect the dots. Turn plans into progress.", "HeroCopy"))
+        greeting.addLayout(intro)
+        greeting.addStretch()
+        outer.addLayout(greeting)
+
+        hero = QFrame()
+        hero.setObjectName("Hero")
+        hero_layout = QHBoxLayout(hero)
+        hero_layout.setContentsMargins(23, 20, 23, 20)
+        hero_layout.setSpacing(18)
+        hero_text = QVBoxLayout()
+        hero_text.setSpacing(8)
+        hero_text.addWidget(make_label("START WITH A CLEAR PICTURE", "Eyebrow"))
+        hero_text.addWidget(make_label("Map out your next big idea.", "HeroTitle"))
+        copy = make_label("Build a flowchart, explore decisions, and make complex things easier to understand.")
+        copy.setObjectName("HeroCopy")
+        copy.setWordWrap(True)
+        hero_text.addWidget(copy)
+        actions = QHBoxLayout()
+        start = make_button("Open Flowchart Studio  →", "Primary")
+        start.clicked.connect(open_flowchart)
+        actions.addWidget(start)
+        actions.addWidget(make_label("LOCAL-FIRST  •  PRIVATE BY DESIGN", "HeroPill"))
+        actions.addStretch()
+        hero_text.addLayout(actions)
+        hero_layout.addLayout(hero_text, 1)
+        hero_art = QFrame()
+        hero_art.setFixedWidth(190)
+        hero_art.setStyleSheet("QFrame { background:#1a3555; border:1px solid #34577f; border-radius:14px; }")
+        art_layout = QVBoxLayout(hero_art)
+        art_layout.setContentsMargins(15, 13, 15, 13)
+        art_layout.addWidget(make_label("IDEA", "Eyebrow"))
+        art_layout.addWidget(make_label("◈", "HeroTitle"))
+        art_layout.addWidget(make_label("↓", "HeroCopy"))
+        art_layout.addWidget(make_label("PLAN  →  BUILD", "PanelTitle"))
+        hero_layout.addWidget(hero_art)
+        outer.addWidget(hero)
+
+        section = QHBoxLayout()
+        section.addWidget(make_label("Your studios", "PanelTitle"))
+        section.addStretch()
+        section.addWidget(make_label("CHOOSE A WORKSPACE", "Eyebrow"))
+        outer.addLayout(section)
+
+        cards = QGridLayout()
+        cards.setHorizontalSpacing(12)
+        cards.setVerticalSpacing(12)
+        cards.addWidget(StudioCard("⌘", "Flowchart Studio", "Turn processes and decisions into clear visual maps.", "Create a flowchart  →", open_flowchart), 0, 0)
+        cards.addWidget(StudioCard("▤", "Notes Studio", "Capture thoughts, organize notes, and keep context close.", "Open notes  →", lambda: None), 0, 1)
+        cards.addWidget(StudioCard("⌕", "Research Center", "Collect sources and shape findings into useful knowledge.", "Explore research  →", lambda: None), 0, 2)
+        cards.addWidget(StudioCard("⌗", "Pseudocode Studio", "Work through logic before turning it into code.", "Draft pseudocode  →", lambda: None), 1, 0)
+        cards.addWidget(StudioCard("{ }", "Code & Text Editor", "Keep snippets, drafts, and technical text together.", "Open editor  →", lambda: None), 1, 1)
+        outer.addLayout(cards)
+        outer.addStretch(1)
+
+        bottom = QHBoxLayout()
+        bottom.addWidget(make_label("BUILT FOR FOCUS", "Eyebrow"))
+        bottom.addStretch()
+        bottom.addWidget(make_label("Your work stays on this device.", "Muted"))
+        outer.addLayout(bottom)
+
+
+class PlaceholderPage(QWidget):
+    def __init__(self, title, description, symbol):
         super().__init__()
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(34, 30, 34, 30)
-        title = QLabel("Your workspace")
-        title.setObjectName("PageTitle")
-        intro = QLabel("A calm place to think, plan, and build.")
-        intro.setObjectName("Muted")
-        card = QLabel("Welcome to Flowdesk\n\nStart with a flowchart, collect notes, or organize research. Your workspace is designed to stay local and under your control.")
-        card.setObjectName("WelcomeCard")
-        card.setWordWrap(True)
-        layout.addWidget(title)
-        layout.addWidget(intro)
-        layout.addSpacing(20)
-        layout.addWidget(card)
+        layout.setContentsMargins(34, 32, 34, 32)
+        layout.setSpacing(14)
+        layout.addWidget(make_label("WORKSPACE", "Eyebrow"))
+        layout.addWidget(make_label(title, "PageTitle"))
+        detail = make_label(description, "Muted")
+        detail.setWordWrap(True)
+        layout.addWidget(detail)
+        panel = QFrame()
+        panel.setObjectName("PlaceholderHero")
+        panel_layout = QVBoxLayout(panel)
+        panel_layout.setContentsMargins(24, 24, 24, 24)
+        panel_layout.addWidget(make_label(symbol, "HeroTitle"))
+        panel_layout.addWidget(make_label("This studio is on the roadmap.", "PanelTitle"))
+        panel_layout.addWidget(make_label("The workspace shell is ready. Its editing tools will be built here next.", "Muted"))
+        panel_layout.addStretch()
+        panel.setMinimumHeight(210)
+        layout.addSpacing(10)
+        layout.addWidget(panel)
         layout.addStretch()
+
 
 class MainWindow(QMainWindow):
     def __init__(self, database: Database):
         super().__init__()
         self.database = database
         self.setWindowTitle("Flowdesk")
-        self.resize(1180, 760)
-        self.setMinimumSize(900, 600)
+        self.resize(1440, 900)
+        self.setMinimumSize(1080, 700)
         self.setStyleSheet(STYLESHEET)
 
         root = QWidget()
+        root.setObjectName("Root")
         root_layout = QHBoxLayout(root)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
+
         sidebar = QFrame()
         sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(220)
-        side_layout = QVBoxLayout(sidebar)
-        side_layout.setContentsMargins(16, 24, 16, 18)
-        brand = QLabel("Flowdesk")
-        brand.setObjectName("Brand")
-        tagline = QLabel("THINK. PLAN. BUILD.")
-        tagline.setObjectName("Tagline")
-        side_layout.addWidget(brand)
-        side_layout.addWidget(tagline)
-        side_layout.addSpacing(24)
+        sidebar.setFixedWidth(238)
+        side = QVBoxLayout(sidebar)
+        side.setContentsMargins(17, 22, 17, 17)
+        side.setSpacing(4)
+
+        brand_row = QHBoxLayout()
+        brand_row.addWidget(make_label("F", "BrandMark"))
+        brand_text = QVBoxLayout()
+        brand_text.setSpacing(1)
+        brand_text.addWidget(make_label("Flowdesk", "Brand"))
+        brand_text.addWidget(make_label("THINK. PLAN. BUILD.", "Tagline"))
+        brand_row.addLayout(brand_text)
+        brand_row.addStretch()
+        side.addLayout(brand_row)
+        side.addSpacing(26)
+        side.addWidget(make_label("WORKSPACE", "SectionLabel"))
 
         self.pages = QStackedWidget()
         self.nav_buttons = []
         self.flowchart = FlowchartStudio()
-        self._add_page("Home", HomePage(), side_layout)
-        self._add_page("Flowchart Studio", self.flowchart, side_layout)
-        self._add_page("Notes Studio", PlaceholderPage("Notes Studio", "Markdown notes and notebook organization are planned."), side_layout)
-        self._add_page("Research Center", PlaceholderPage("Research Center", "Organize sources, findings, and observations."), side_layout)
-        self._add_page("Pseudocode Studio", PlaceholderPage("Pseudocode Studio", "Draft structured algorithms in plain language."), side_layout)
-        self._add_page("Code & Text Editor", PlaceholderPage("Code & Text Editor", "A focused space for code snippets and text."), side_layout)
-        side_layout.addStretch()
-        version = QLabel("VERSION 0.1.0")
-        version.setObjectName("Tagline")
-        side_layout.addWidget(version)
+        self._add_nav("⌂", "Overview", side, self._make_home())
+        self._add_nav("◇", "Flowchart Studio", side, self.flowchart)
+        side.addSpacing(14)
+        side.addWidget(make_label("YOUR TOOLKIT", "SectionLabel"))
+        self._add_nav("▤", "Notes Studio", side, PlaceholderPage("Notes Studio", "A home for your ideas, meeting notes, and Markdown notebooks.", "▤"))
+        self._add_nav("⌕", "Research Center", side, PlaceholderPage("Research Center", "Gather references, connect findings, and keep your research organized.", "⌕"))
+        self._add_nav("⌗", "Pseudocode Studio", side, PlaceholderPage("Pseudocode Studio", "Shape algorithms and reason about logic before implementation.", "⌗"))
+        self._add_nav("{ }", "Code & Text Editor", side, PlaceholderPage("Code & Text Editor", "A focused space for technical drafts, snippets, and plain text.", "{ }"))
+        side.addStretch()
+
+        footer = QFrame()
+        footer.setObjectName("SidebarFooter")
+        footer_layout = QVBoxLayout(footer)
+        footer_layout.setContentsMargins(12, 12, 12, 12)
+        footer_layout.setSpacing(5)
+        footer_layout.addWidget(make_label("✦  YOUR SPACE, YOUR RULES", "FooterTitle"))
+        footer_layout.addWidget(make_label("Offline-friendly. Local-first. Yours.", "FooterText"))
+        side.addWidget(footer)
+        side.addSpacing(12)
+        side.addWidget(make_label("TERNEL STUDIOS  ·  V0.1.0", "Tagline"))
 
         content = QWidget()
+        content.setObjectName("Content")
         content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(22, 18, 22, 18)
-        toolbar = QFrame()
-        toolbar.setObjectName("Toolbar")
-        toolbar_layout = QHBoxLayout(toolbar)
-        self.page_label = QLabel("Home")
-        self.page_label.setObjectName("PageTitle")
-        toolbar_layout.addWidget(self.page_label)
-        toolbar_layout.addStretch()
-        self.add_process_button = QPushButton("+ Process")
-        self.add_process_button.setObjectName("Primary")
+        content_layout.setContentsMargins(22, 17, 22, 18)
+        content_layout.setSpacing(16)
+
+        topbar = QFrame()
+        topbar.setObjectName("Topbar")
+        top_layout = QHBoxLayout(topbar)
+        top_layout.setContentsMargins(15, 10, 14, 10)
+        self.page_label = make_label("Overview", "Breadcrumb")
+        top_layout.addWidget(self.page_label)
+        top_layout.addStretch()
+        search = QLineEdit()
+        search.setObjectName("Search")
+        search.setPlaceholderText("Search your workspace…")
+        search.setFixedWidth(230)
+        search.setClearButtonEnabled(True)
+        top_layout.addWidget(search)
+        self.add_process_button = make_button("+ Process", "Primary")
         self.add_process_button.clicked.connect(self.flowchart.add_process)
-        self.add_decision_button = QPushButton("+ Decision")
-        self.add_decision_button.setObjectName("Primary")
+        self.add_decision_button = make_button("+ Decision", "Secondary")
         self.add_decision_button.clicked.connect(self.flowchart.add_decision)
-        self.delete_button = QPushButton("Delete selected")
+        self.delete_button = make_button("Delete", "Secondary")
         self.delete_button.clicked.connect(self.flowchart.delete_selected)
         for button in (self.add_process_button, self.add_decision_button, self.delete_button):
-            toolbar_layout.addWidget(button)
-        content_layout.addWidget(toolbar)
+            top_layout.addWidget(button)
+        content_layout.addWidget(topbar)
         content_layout.addWidget(self.pages, 1)
+
         root_layout.addWidget(sidebar)
         root_layout.addWidget(content, 1)
         self.setCentralWidget(root)
         self._add_shortcuts()
         self.navigate(0)
 
-    def _add_page(self, title, page, side_layout):
+    def _make_home(self):
+        return HomePage(lambda: self.navigate(1))
+
+    def _add_nav(self, symbol, title, side_layout, page):
         index = self.pages.addWidget(page)
-        button = QPushButton(title)
+        button = QPushButton(f"{symbol}    {title}")
+        button.setObjectName("NavButton")
         button.setCheckable(True)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.clicked.connect(lambda checked=False, i=index: self.navigate(i))
         side_layout.addWidget(button)
         self.nav_buttons.append(button)
@@ -132,7 +347,7 @@ class MainWindow(QMainWindow):
         self.pages.setCurrentIndex(index)
         for i, button in enumerate(self.nav_buttons):
             button.setChecked(i == index)
-        self.page_label.setText(self.nav_buttons[index].text())
+        self.page_label.setText(self.nav_buttons[index].text().split("    ", 1)[-1])
         visible = index == 1
         self.add_process_button.setVisible(visible)
         self.add_decision_button.setVisible(visible)
