@@ -2,101 +2,68 @@
 
 **Think. Plan. Build.**
 
-Flowdesk is a modular, local-first Windows desktop workspace designed to bring visual thinking, planning, research, documentation, and development into one connected environment.
+Flowdesk is a modular, local-first Windows desktop workspace for visual thinking, planning, research, documentation, and development.
 
-Instead of separating workflows across multiple applications, Flowdesk connects them through a shared resource-linking system.
+## Project status
 
-## Vision
+**Early development · Version 0.1.0**
 
-Create a unified workspace where ideas can move naturally from planning to visual modeling, research, pseudocode, and implementation.
+The repository contains the initial PySide6 application shell, studio navigation, a first interactive Flowchart Studio canvas, and a SQLite schema foundation. Notes, Research, Pseudocode, and Code & Text are currently navigation placeholders.
 
-## Core Features
+The flowchart prototype supports movable process and decision nodes, selection, deletion, and zoom. Connectors, project-file persistence, validation, simulation, and export are planned follow-up work.
 
-### Flowchart Studio
-- Visual flowchart creation.
-- Drag-and-drop node editing.
-- Decision and process nodes.
-- Flowchart validation.
-- Step-by-step simulation.
-- SVG and PNG export.
+## Run locally
 
-### Notes Studio
-- Markdown editing.
-- Live HTML preview.
-- Notebook organization.
-- Internal resource links.
-- Automatic saving and recovery.
+Requirements: Python 3.10+ and Windows (other desktop platforms may work, but Windows is the primary target).
 
-### Research Center
-- Organize research sources and URLs.
-- Record findings and observations.
-- Connect research to other project resources.
-- Optional MCP-assisted research with user approval.
+    py -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+    python main.py
 
-### Pseudocode Studio
-- Structured pseudocode editing.
-- Numbered lines and indentation.
-- Comments and annotations.
-- Connections to flowcharts and related resources.
+## Workspaces
 
-### Code & Text Editor
-- Multi-tab document editing.
-- Code snippet management.
-- Plain-text documentation.
-- Future syntax-highlighting support.
-
-### Connected Resource System
-- UUID-based resource identification.
-- Cross-studio relationships.
-- Bidirectional linking.
-- Shared project context.
+- **Flowchart Studio:** visual flowchart creation, beginning with movable process and decision nodes.
+- **Notes Studio:** planned Markdown notes and notebook organization.
+- **Research Center:** planned source and findings organization.
+- **Pseudocode Studio:** planned structured pseudocode editing.
+- **Code & Text Editor:** planned multi-tab text and code workspace.
 
 ## Architecture
 
-Flowdesk uses a modular four-layer architecture:
+1. Presentation: PySide6 and Qt widgets.
+2. Resource linking: UUID-based relationships between workspace resources (planned).
+3. Core services: application logic, database operations, search, autosave, and recovery (incremental implementation).
+4. Persistence: SQLite and local filesystem.
 
-1. **Presentation Layer:** PySide6 and Qt-based interface.
-2. **Resource Linking Layer:** Shared UUID-based relationship engine.
-3. **Core Services Layer:** Application logic, database operations, search, autosave, and recovery.
-4. **Persistence Layer:** SQLite and local filesystem storage.
-
-## Technology Stack
+## Technology
 
 | Component | Technology |
 |---|---|
 | Language | Python |
 | Desktop GUI | PySide6 |
 | Database | SQLite |
-| Search | SQLite FTS5 |
-| Data Format | JSON, Markdown, `.fd` |
-| MCP Integration | FastMCP |
+| Search | SQLite FTS5 (planned) |
+| Data formats | JSON, Markdown, .fd (planned) |
 | Platform | Windows x64 |
 
-## Design Principles
+## Design principles
 
-- **Local-first:** Core functionality works without cloud services.
-- **Modular:** Each studio has a dedicated responsibility.
-- **Connected:** Resources can reference and interact with one another.
-- **User-controlled:** No silent external data imports or unwanted installations.
-- **AI-optional:** AI integrations are optional, never required for core functionality.
-- **Extensible:** Designed with future integrations and community extensions in mind.
+- **Local-first:** core functionality should work without cloud services.
+- **Modular:** each studio has a dedicated responsibility.
+- **Connected:** resources will be able to reference and interact with one another.
+- **User-controlled:** no silent external data imports or unwanted installations.
+- **Offline-friendly:** network access is not required for the core workspace.
+- **Extensible:** designed with future integrations and community extensions in mind.
 
-## Development Roadmap
+## Development direction
 
-Development is planned in stages:
-
-- **Phase 1:** Application foundation, local persistence, core studios, and optional MCP integration.
-- **Phase 2:** Advanced editing, simulation, and export capabilities.
-- **Phase 3:** Plugin ecosystem, extension APIs, and permission-controlled execution.
-
-## Project Status
-
-Flowdesk is under active development.
-
-Features, architecture, and implementation details may change as development progresses.
+1. Application foundation and local persistence.
+2. Flowchart editing, connections, validation, simulation, and export.
+3. Notes, research, pseudocode, and shared resource linking.
+4. Search, recovery, import/export, and polish.
 
 ---
 
-**Flowdesk**
-
+**Flowdesk**  
 Think. Plan. Build.
