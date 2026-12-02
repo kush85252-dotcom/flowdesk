@@ -7,7 +7,6 @@ from PySide6.QtWidgets import (
 )
 from flowdesk.database import Database
 from flowdesk.studios.flowchart import FlowchartStudio
-from flowdesk.studios.editors import NotesEditor, ResearchEditor, PseudocodeEditor, CodeTextEditor
 
 
 STYLESHEET = """
@@ -139,7 +138,7 @@ class StudioCard(QFrame):
 
 
 class HomePage(QWidget):
-    def __init__(self, open_flowchart, open_studio):
+    def __init__(self, open_flowchart):
         super().__init__()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(30, 27, 30, 28)
@@ -198,10 +197,10 @@ class HomePage(QWidget):
         cards.setHorizontalSpacing(12)
         cards.setVerticalSpacing(12)
         cards.addWidget(StudioCard("⌘", "Flowchart Studio", "Turn processes and decisions into clear visual maps.", "Create a flowchart  →", open_flowchart), 0, 0)
-        cards.addWidget(StudioCard("▤", "Notes Studio", "Capture thoughts, organize notes, and keep context close.", "Open notes  →", lambda: open_studio(2)), 0, 1)
-        cards.addWidget(StudioCard("⌕", "Research Center", "Collect sources and shape findings into useful knowledge.", "Explore research  →", lambda: open_studio(3)), 0, 2)
-        cards.addWidget(StudioCard("⌗", "Pseudocode Studio", "Work through logic before turning it into code.", "Draft pseudocode  →", lambda: open_studio(4)), 1, 0)
-        cards.addWidget(StudioCard("{ }", "Code & Text Editor", "Keep snippets, drafts, and technical text together.", "Open editor  →", lambda: open_studio(5)), 1, 1)
+        cards.addWidget(StudioCard("▤", "Notes Studio", "Capture thoughts, organize notes, and keep context close.", "Open notes  →", lambda: None), 0, 1)
+        cards.addWidget(StudioCard("⌕", "Research Center", "Collect sources and shape findings into useful knowledge.", "Explore research  →", lambda: None), 0, 2)
+        cards.addWidget(StudioCard("⌗", "Pseudocode Studio", "Work through logic before turning it into code.", "Draft pseudocode  →", lambda: None), 1, 0)
+        cards.addWidget(StudioCard("{ }", "Code & Text Editor", "Keep snippets, drafts, and technical text together.", "Open editor  →", lambda: None), 1, 1)
         outer.addLayout(cards)
         outer.addStretch(1)
 
@@ -274,18 +273,14 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
         self.nav_buttons = []
         self.flowchart = FlowchartStudio()
-        self.notes_editor = NotesEditor(database)
-        self.research_editor = ResearchEditor(database)
-        self.pseudocode_editor = PseudocodeEditor(database)
-        self.code_editor = CodeTextEditor(database)
         self._add_nav("⌂", "Overview", side, self._make_home())
         self._add_nav("◇", "Flowchart Studio", side, self.flowchart)
         side.addSpacing(14)
         side.addWidget(make_label("YOUR TOOLKIT", "SectionLabel"))
-        self._add_nav("▤", "Notes Studio", side, self.notes_editor)
-        self._add_nav("⌕", "Research Center", side, self.research_editor)
-        self._add_nav("⌗", "Pseudocode Studio", side, self.pseudocode_editor)
-        self._add_nav("{ }", "Code & Text Editor", side, self.code_editor)
+        self._add_nav("▤", "Notes Studio", side, PlaceholderPage("Notes Studio", "A home for your ideas, meeting notes, and Markdown notebooks.", "▤"))
+        self._add_nav("⌕", "Research Center", side, PlaceholderPage("Research Center", "Gather references, connect findings, and keep your research organized.", "⌕"))
+        self._add_nav("⌗", "Pseudocode Studio", side, PlaceholderPage("Pseudocode Studio", "Shape algorithms and reason about logic before implementation.", "⌗"))
+        self._add_nav("{ }", "Code & Text Editor", side, PlaceholderPage("Code & Text Editor", "A focused space for technical drafts, snippets, and plain text.", "{ }"))
         side.addStretch()
 
         footer = QFrame()
@@ -336,7 +331,7 @@ class MainWindow(QMainWindow):
         self.navigate(0)
 
     def _make_home(self):
-        return HomePage(lambda: self.navigate(1), lambda index: self.navigate(index))
+        return HomePage(lambda: self.navigate(1))
 
     def _add_nav(self, symbol, title, side_layout, page):
         index = self.pages.addWidget(page)

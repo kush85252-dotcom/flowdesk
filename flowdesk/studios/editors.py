@@ -110,10 +110,10 @@ class PythonHighlighter(QSyntaxHighlighter):
         super().__init__(doc); self.rules=[]
         key=QTextCharFormat(); key.setForeground(QColor("#8db9ff")); key.setFontWeight(QFont.Weight.Bold)
         for word in "and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield".split():
-            self.rules.append((QRegularExpression(r"\\b"+word+r"\\b"),key))
-        string=QTextCharFormat(); string.setForeground(QColor("#a6d7a8")); self.rules.append((QRegularExpression(r"""(['"]).*?\\1"""),string))
-        comment=QTextCharFormat(); comment.setForeground(QColor("#71879f")); self.rules.append((QRegularExpression(r"#[^\\n]*"),comment))
-        number=QTextCharFormat(); number.setForeground(QColor("#e7bd83")); self.rules.append((QRegularExpression(r"\\b[0-9]+(\\.[0-9]+)?\\b"),number))
+            self.rules.append((QRegularExpression(r"\b"+word+r"\b"),key))
+        string=QTextCharFormat(); string.setForeground(QColor("#a6d7a8")); self.rules.append((QRegularExpression(r"""(['"]).*?\1"""),string))
+        comment=QTextCharFormat(); comment.setForeground(QColor("#71879f")); self.rules.append((QRegularExpression(r"#[^\n]*"),comment))
+        number=QTextCharFormat(); number.setForeground(QColor("#e7bd83")); self.rules.append((QRegularExpression(r"\b[0-9]+(\.[0-9]+)?\b"),number))
     def highlightBlock(self,text):
         for pattern,fmt in self.rules:
             it=pattern.globalMatch(text)
