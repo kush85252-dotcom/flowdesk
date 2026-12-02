@@ -210,6 +210,7 @@ class FlowEdge(QGraphicsPathItem):
 class FlowScene(QGraphicsScene):
     node_selected = Signal(object)
     connect_clicked = Signal(object)
+    edit_committed = Signal()
 
     def __init__(self):
         super().__init__()
@@ -236,6 +237,10 @@ class FlowScene(QGraphicsScene):
         super().mousePressEvent(event)
         selected = self.selectedItems()
         self.node_selected.emit(selected[0] if selected else None)
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        self.edit_committed.emit()
 
 
 class FlowView(QGraphicsView):
@@ -376,6 +381,7 @@ class FlowchartStudio(QWidget):
         self.scene = FlowScene()
         self.view = FlowView(self.scene)
         self.scene.node_selected.connect(self.inspect_item)
+        self.scene.edit_committed.connect(self._record_history)
         self.scene.connect_clicked.connect(self.finish_connection)
         center_layout.addWidget(self.view, 1)
 
