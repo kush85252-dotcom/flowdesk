@@ -34,6 +34,57 @@ class ProjectArchiveTests(unittest.TestCase):
         with self.assertRaises(ProjectFormatError):
             ProjectArchive.read(self.path)
 
+
+    def _rewrite_archive(self, transform):
+        with zipfile.ZipFile(self.path, "r") as source:
+            entries = {info.filename: source.read(info.filename) for info in source.infolist()}
+        transform(entries)
+        with zipfile.ZipFile(self.path, "w", compression=zipfile.ZIP_DEFLATED) as target:
+            for name, data in entries.items():
+                target.writestr(name, data)
+
+    def test_rejects_invalid_semantic_version(self):
+        ProjectArchive.write(self.path, self.documents)
+        def mutate(entries):
+            manifest = json.loads(entries["manifest.json"])
+            manifest["format"]["version"] = "1.not-a-version"
+            entries["manifest.json"] = json.dumps(manifest).encode("utf-8")
+        self._rewrite_archive(mutate)
+        with self.assertRaises(ProjectFormatError):
+            ProjectArchive.read(self.path)
+
+    def test_rejects_invalid_project_uuid(self):
+        ProjectArchive.write(self.path, self.documents)
+        def mutate(entries):
+            manifest = json.loads(entries["manifest.json"])
+            manifest["project"]["id"] = "not-a-uuid"
+            entries["manifest.json"] = json.dumps(manifest).encode("utf-8")
+        self._rewrite_archive(mutate)
+        with self.assertRaises(ProjectFormatError):
+            ProjectArchive.read(self.path)
+
+    def test_rejects_unindexed_archive_entries(self):
+        ProjectArchive.write(self.path, self.documents)
+        self._rewrite_archive(lambda entries: entries.update({"unexpected.bin": b"unindexed"}))
+        with self.assertRaises(ProjectFormatError):
+            ProjectArchive.read(self.path)
+
+    def test_rejects_malformed_checksum(self):
+        ProjectArchive.write(self.path, self.documents)
+        def mutate(entries):
+            manifest = json.loads(entries["manifest.json"])
+            manifest["checksums"]["workspace/notes.json"] = "z" * 64
+            entries["manifest.json"] = json.dumps(manifest).encode("utf-8")
+        self._rewrite_archive(mutate)
+        with self.assertRaises(ProjectFormatError):
+            ProjectArchive.read(self.path)
+
+    def test_rejects_non_json_document_values_on_write(self):
+        invalid_documents = dict(self.documents)
+        invalid_documents["notes"] = {"not_json": object()}
+        with self.assertRaises(ProjectFormatError):
+            ProjectArchive.write(self.path, invalid_documents)
+
     def test_rejects_path_traversal(self):
         with zipfile.ZipFile(self.path, "w") as archive:
             archive.writestr("../escape.txt", "bad")

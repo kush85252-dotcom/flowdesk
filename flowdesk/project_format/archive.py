@@ -12,6 +12,7 @@ import os
 import tempfile
 import uuid
 import zipfile
+import re
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
@@ -76,23 +77,46 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     if not isinstance(fmt, dict) or fmt.get("id") != FORMAT_ID:
         raise ProjectFormatError("This is not a Flowdesk project.")
     version = fmt.get("version")
-    if not isinstance(version, str) or not version.startswith("1."):
+    if not isinstance(version, str) or not re.fullmatch(r"1\.\d+\.\d+", version):
         raise ProjectFormatError(f"Unsupported Flowdesk format version: {version!r}")
+    if tuple(map(int, version.split("."))) > tuple(map(int, FORMAT_VERSION.split("."))):
+        raise ProjectFormatError(f"Project format version {version} is newer than this reader.")
     if not isinstance(project, dict) or not isinstance(project.get("id"), str):
         raise ProjectFormatError("Project identity is missing or invalid.")
-    if not isinstance(project.get("name"), str):
+    try:
+        uuid.UUID(project["id"])
+    except (ValueError, AttributeError, TypeError) as error:
+        raise ProjectFormatError("Project identity must be a valid UUID.") from error
+    if not isinstance(project.get("name"), str) or not project["name"].strip():
         raise ProjectFormatError("Project name is missing or invalid.")
-    if not isinstance(documents, dict):
-        raise ProjectFormatError("Project document index is missing.")
+    for timestamp_key in ("created_utc", "modified_utc"):
+        timestamp = project.get(timestamp_key)
+        if not isinstance(timestamp, str):
+            raise ProjectFormatError(f"Project {timestamp_key} timestamp is missing or invalid.")
+        try:
+            parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        except ValueError as error:
+            raise ProjectFormatError(f"Project {timestamp_key} timestamp is invalid.") from error
+        if parsed.tzinfo is None:
+            raise ProjectFormatError(f"Project {timestamp_key} timestamp must include a timezone.")
+    if not isinstance(documents, dict) or set(documents) != set(DOCUMENT_PATHS):
+        raise ProjectFormatError("Project document index is missing or contains unknown Studios.")
     minimum_reader = fmt.get("min_reader_version")
-    if not isinstance(minimum_reader, str) or not minimum_reader.startswith("1."):
+    if not isinstance(minimum_reader, str) or not re.fullmatch(r"1\.\d+\.\d+", minimum_reader):
         raise ProjectFormatError("This project requires an unsupported Flowdesk reader version.")
+    if tuple(map(int, minimum_reader.split("."))) > tuple(map(int, FORMAT_VERSION.split("."))):
+        raise ProjectFormatError("This project requires a newer Flowdesk reader.")
     features = manifest.get("features", {})
     if not isinstance(features, dict):
         raise ProjectFormatError("Project feature declarations are invalid.")
-    required_features = features.get("required", [])
-    if not isinstance(required_features, list) or any(not isinstance(item, str) for item in required_features):
+    required_features = features.get("required")
+    optional_features = features.get("optional")
+    if (not isinstance(required_features, list)
+            or any(not isinstance(item, str) or not item for item in required_features)):
         raise ProjectFormatError("Required feature declarations are invalid.")
+    if (not isinstance(optional_features, list)
+            or any(not isinstance(item, str) or not item for item in optional_features)):
+        raise ProjectFormatError("Optional feature declarations are invalid.")
     if required_features:
         raise ProjectFormatError("This project declares required features not supported by this reader.")
     for studio, expected_path in DOCUMENT_PATHS.items():
@@ -101,9 +125,11 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     checksums = manifest.get("checksums", {})
     if not isinstance(checksums, dict):
         raise ProjectFormatError("Manifest checksums must be an object.")
+    if MANIFEST_PATH in checksums:
+        raise ProjectFormatError("The manifest cannot checksum itself.")
     for name, digest in checksums.items():
         _safe_name(name)
-        if not isinstance(digest, str) or len(digest) != 64:
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise ProjectFormatError(f"Invalid SHA-256 checksum for {name!r}.")
     return manifest
 
@@ -150,17 +176,25 @@ class ProjectArchive:
         """Write a complete project through a same-directory temporary file."""
         target = Path(destination)
         target.parent.mkdir(parents=True, exist_ok=True)
+        if not isinstance(name, str):
+            raise ProjectFormatError("Project name must be text.")
         manifest = cls.new_project(name)
         if project_id:
-            manifest["project"]["id"] = project_id
+            try:
+                manifest["project"]["id"] = str(uuid.UUID(project_id))
+            except (ValueError, AttributeError, TypeError) as error:
+                raise ProjectFormatError("Project identity must be a valid UUID.") from error
         if created_utc:
+            if not isinstance(created_utc, str) or not created_utc.strip():
+                raise ProjectFormatError("Project creation time must be a non-empty timestamp.")
             manifest["project"]["created_utc"] = created_utc
         payloads: dict[str, bytes] = {}
         for studio, path in DOCUMENT_PATHS.items():
             value = documents.get(studio, {})
-            if not isinstance(value, (dict, list, str, int, float, bool)) and value is not None:
-                raise ProjectFormatError(f"Document {studio!r} is not JSON-compatible.")
-            payloads[path] = _json_bytes(value)
+            try:
+                payloads[path] = _json_bytes(value)
+            except (TypeError, ValueError) as error:
+                raise ProjectFormatError(f"Document {studio!r} is not JSON-compatible: {error}") from error
         for source in (assets or {}, extra_entries or {}):
             for raw_name, content in source.items():
                 name_checked = _safe_name(raw_name)
@@ -188,7 +222,7 @@ class ProjectArchive:
             cls.read(temp_path)
             os.replace(temp_path, target)
             temp_path = None
-        except (OSError, zipfile.BadZipFile) as error:
+        except (OSError, zipfile.BadZipFile, TypeError, ValueError) as error:
             raise ProjectFormatError(f"Could not write project: {error}") from error
         finally:
             if temp_path is not None:
@@ -220,7 +254,9 @@ class ProjectArchive:
                         continue
                     if info.compress_type not in SUPPORTED_COMPRESSION:
                         raise ProjectFormatError(f"Unsupported compression method for {name}.")
-                    if info.file_size > ProjectLimits.MAX_ENTRY_BYTES:
+                    if info.flag_bits & 0x1:
+                    raise ProjectFormatError(f"Encrypted archive entries are not supported: {name}")
+                if info.file_size > ProjectLimits.MAX_ENTRY_BYTES:
                         raise ProjectFormatError(f"Archive entry is too large: {name}")
                     total += info.file_size
                     if total > ProjectLimits.MAX_TOTAL_UNCOMPRESSED_BYTES:
@@ -231,6 +267,8 @@ class ProjectArchive:
                         raise ProjectFormatError(f"Symbolic links are not allowed: {name}")
                 if MANIFEST_PATH not in seen:
                     raise ProjectFormatError("Project manifest is missing.")
+                if any(info.is_dir() for info in infos):
+                    raise ProjectFormatError("Directory entries are not allowed in Flowdesk projects.")
                 manifest_info = archive.getinfo(MANIFEST_PATH)
                 if manifest_info.file_size > ProjectLimits.MAX_MANIFEST_BYTES:
                     raise ProjectFormatError("Project manifest is too large.")
@@ -239,6 +277,13 @@ class ProjectArchive:
                 except (UnicodeDecodeError, json.JSONDecodeError) as error:
                     raise ProjectFormatError("Project manifest is not valid UTF-8 JSON.") from error
                 _validate_manifest(manifest)
+                expected_entries = set(manifest["checksums"]) | {MANIFEST_PATH}
+                if seen != expected_entries:
+                    unexpected = sorted(seen - expected_entries)
+                    missing = sorted(expected_entries - seen)
+                    raise ProjectFormatError(
+                        f"Archive entry index mismatch (unexpected={unexpected}, missing={missing})."
+                    )
                 entries: dict[str, bytes] = {}
                 for name in seen:
                     if name == MANIFEST_PATH:

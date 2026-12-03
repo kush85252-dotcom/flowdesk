@@ -50,11 +50,16 @@ class SettingsManager(QObject):
             return
 
         try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
+            raw = json.loads(
+                self.path.read_text(encoding="utf-8"),
+                parse_constant=lambda value: (_ for _ in ()).throw(
+                    ValueError(f"Invalid JSON numeric constant: {value}")
+                ),
+            )
             if not isinstance(raw, dict):
                 raise ValueError("Settings root must be a JSON object.")
             self._data = self._validated_merge(raw)
-        except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError, OverflowError):
             self._preserve_corrupt_file()
             self._data = copy.deepcopy(DEFAULTS)
             self.save()
@@ -83,7 +88,7 @@ class SettingsManager(QObject):
                 if isinstance(default, dict):
                     if isinstance(value, dict):
                         merge(default, value)
-                elif isinstance(value, type(default)):
+                elif type(value) is type(default):
                     target[key] = value
 
         merge(merged, raw)
@@ -95,12 +100,10 @@ class SettingsManager(QObject):
             merged["general"]["default_studio"] = "overview"
         if merged["workspace"]["last_page"] not in VALID_PAGES:
             merged["workspace"]["last_page"] = "overview"
-        merged["workspace"]["window_width"] = max(
-            1080, min(2400, int(merged["workspace"]["window_width"]))
-        )
-        merged["workspace"]["window_height"] = max(
-            700, min(1800, int(merged["workspace"]["window_height"]))
-        )
+        width = merged["workspace"]["window_width"]
+        height = merged["workspace"]["window_height"]
+        merged["workspace"]["window_width"] = max(1080, min(2400, width))
+        merged["workspace"]["window_height"] = max(700, min(1800, height))
         return merged
 
     def get(self, key, default=None):
