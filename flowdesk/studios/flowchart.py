@@ -834,6 +834,49 @@ class FlowchartStudio(QWidget):
                            for e in self.edges],
         }
 
+    def load_project_data(self, data):
+        """Load a flowchart document supplied by a .flowdesk project."""
+        if not isinstance(data, dict) or data.get("format") != "flowdesk-flowchart" or not isinstance(data.get("nodes"), list):
+            raise ValueError("Unsupported Flowdesk flowchart document.")
+        self.scene.clear()
+        self.nodes.clear()
+        self.edges.clear()
+        by_id = {}
+        for record in data["nodes"]:
+            if not isinstance(record, dict):
+                raise ValueError("Flowchart node record must be an object.")
+            node = self.add_node(
+                str(record.get("text", "Node")),
+                str(record.get("kind", "process")),
+                QPointF(float(record.get("x", 0)), float(record.get("y", 0))),
+                str(record.get("fill", "#203b5b")),
+                str(record.get("stroke", "#6f9bc8")),
+                float(record.get("width", 172)),
+                float(record.get("height", 76)),
+            )
+            by_id[str(record.get("id", len(by_id)))] = node
+        connectors = data.get("connectors", [])
+        if not isinstance(connectors, list):
+            raise ValueError("Flowchart connectors must be a list.")
+        for record in connectors:
+            if not isinstance(record, dict):
+                raise ValueError("Flowchart connector record must be an object.")
+            source = by_id.get(str(record.get("source")))
+            target = by_id.get(str(record.get("target")))
+            if source is None or target is None:
+                raise ValueError("Flowchart connector references a missing node.")
+            self._connect_pair(
+                source, target, str(record.get("label", "")),
+                str(record.get("style", "elbow")),
+                str(record.get("stroke", "#91a9c6")),
+                str(record.get("source_port", "auto")),
+            )
+        self.current_path = None
+        self.scene.clearSelection()
+        self.fit_all()
+        self.inspect_item(None)
+        self._record_history()
+
     def save_file(self):
         path, _ = QFileDialog.getSaveFileName(self, "Save Flowdesk diagram", self.current_path or "Untitled.fdflow",
                                                "Flowdesk diagram (*.fdflow);;JSON (*.json)")
