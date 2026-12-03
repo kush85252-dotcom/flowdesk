@@ -79,19 +79,33 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     version = fmt.get("version")
     if not isinstance(version, str) or not re.fullmatch(r"1\.\d+\.\d+", version):
         raise ProjectFormatError(f"Unsupported Flowdesk format version: {version!r}")
+    if tuple(map(int, version.split("."))) > tuple(map(int, FORMAT_VERSION.split("."))):
+        raise ProjectFormatError(f"Project format version {version} is newer than this reader.")
     if not isinstance(project, dict) or not isinstance(project.get("id"), str):
         raise ProjectFormatError("Project identity is missing or invalid.")
     try:
         uuid.UUID(project["id"])
     except (ValueError, AttributeError, TypeError) as error:
         raise ProjectFormatError("Project identity must be a valid UUID.") from error
-    if not isinstance(project.get("name"), str):
+    if not isinstance(project.get("name"), str) or not project["name"].strip():
         raise ProjectFormatError("Project name is missing or invalid.")
+    for timestamp_key in ("created_utc", "modified_utc"):
+        timestamp = project.get(timestamp_key)
+        if not isinstance(timestamp, str):
+            raise ProjectFormatError(f"Project {timestamp_key} timestamp is missing or invalid.")
+        try:
+            parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        except ValueError as error:
+            raise ProjectFormatError(f"Project {timestamp_key} timestamp is invalid.") from error
+        if parsed.tzinfo is None:
+            raise ProjectFormatError(f"Project {timestamp_key} timestamp must include a timezone.")
     if not isinstance(documents, dict):
         raise ProjectFormatError("Project document index is missing.")
     minimum_reader = fmt.get("min_reader_version")
     if not isinstance(minimum_reader, str) or not re.fullmatch(r"1\.\d+\.\d+", minimum_reader):
         raise ProjectFormatError("This project requires an unsupported Flowdesk reader version.")
+    if tuple(map(int, minimum_reader.split("."))) > tuple(map(int, FORMAT_VERSION.split("."))):
+        raise ProjectFormatError("This project requires a newer Flowdesk reader.")
     features = manifest.get("features", {})
     if not isinstance(features, dict):
         raise ProjectFormatError("Project feature declarations are invalid.")
