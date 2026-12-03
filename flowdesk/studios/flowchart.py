@@ -801,10 +801,32 @@ class FlowchartStudio(QWidget):
         self._record_history()
 
     def duplicate_selected(self):
-        item = getattr(self, "_inspected", None)
-        if isinstance(item, FlowNode):
-            self.add_node(item.text, item.kind, item.pos()+QPointF(28, 28), item.fill, item.stroke, item.width, item.height)
-            self._record_history()
+        selected = [item for item in self.scene.selectedItems() if isinstance(item, FlowNode)]
+        if not selected:
+            item = getattr(self, "_inspected", None)
+            selected = [item] if isinstance(item, FlowNode) else []
+        if not selected:
+            return
+
+        copies = {}
+        for item in selected:
+            clone = self.add_node(
+                item.text, item.kind, item.pos() + QPointF(28, 28),
+                item.fill, item.stroke, item.width, item.height,
+            )
+            copies[item] = clone
+        # Preserve connectors whose two endpoints are both part of the duplicated selection.
+        for edge in list(self.edges):
+            if edge.source in copies and edge.target in copies:
+                self._connect_pair(
+                    copies[edge.source], copies[edge.target], edge.label,
+                    edge.style, edge.stroke, edge.source_port,
+                )
+        self.scene.clearSelection()
+        for clone in copies.values():
+            clone.setSelected(True)
+        self.inspect_item(next(iter(copies.values())))
+        self._record_history()
 
     def filter_shapes(self, query):
         query = query.strip().lower()
@@ -865,7 +887,7 @@ class FlowchartStudio(QWidget):
             if not 70 <= width <= 420 or not 44 <= height <= 260:
                 raise ValueError(f"Flowchart node {node_id!r} has unsupported dimensions.")
             kind = record.get("kind", "process")
-            if kind not in NODE_DEFAULTS:
+            if not isinstance(kind, str) or kind not in NODE_DEFAULTS:
                 raise ValueError(f"Unsupported flowchart shape type: {kind!r}.")
             normalized_nodes.append({
                 "id": node_id, "text": str(record.get("text", "Node")),
@@ -884,9 +906,9 @@ class FlowchartStudio(QWidget):
                 raise ValueError("Flowchart connector references an invalid node.")
             style = record.get("style", "elbow")
             port = record.get("source_port", "auto")
-            if style not in ("straight", "elbow", "curved"):
+            if not isinstance(style, str) or style not in ("straight", "elbow", "curved"):
                 raise ValueError(f"Unsupported connector style: {style!r}.")
-            if port not in ("auto", "north", "east", "south", "west"):
+            if not isinstance(port, str) or port not in ("auto", "north", "east", "south", "west"):
                 raise ValueError(f"Unsupported connector source port: {port!r}.")
             normalized_connectors.append({
                 "source": source, "target": target,
