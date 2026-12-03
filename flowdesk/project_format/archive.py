@@ -258,7 +258,6 @@ class ProjectArchive:
                         raise ProjectFormatError(f"Encrypted archive entries are not supported: {name}")
                     if info.file_size > ProjectLimits.MAX_ENTRY_BYTES:
                         raise ProjectFormatError(f"Archive entry is too large: {name}")
-                        raise ProjectFormatError(f"Archive entry is too large: {name}")
                     total += info.file_size
                     if total > ProjectLimits.MAX_TOTAL_UNCOMPRESSED_BYTES:
                         raise ProjectFormatError("Project expands beyond the total size limit.")
