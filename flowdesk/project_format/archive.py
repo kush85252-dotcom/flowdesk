@@ -54,8 +54,9 @@ def _json_bytes(value: Any) -> bytes:
 def _safe_name(name: str) -> str:
     if not isinstance(name, str) or not name or "\\" in name or "\x00" in name:
         raise ProjectFormatError("Archive contains an invalid entry path.")
+    raw_parts = name.split("/")
     path = PurePosixPath(name)
-    if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+    if path.is_absolute() or any(part in ("", ".", "..") for part in raw_parts):
         raise ProjectFormatError(f"Unsafe archive path: {name!r}")
     if len(path.parts) == 0 or ":" in path.parts[0]:
         raise ProjectFormatError(f"Unsafe archive path: {name!r}")
@@ -83,6 +84,17 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
         raise ProjectFormatError("Project name is missing or invalid.")
     if not isinstance(documents, dict):
         raise ProjectFormatError("Project document index is missing.")
+    minimum_reader = fmt.get("min_reader_version")
+    if not isinstance(minimum_reader, str) or not minimum_reader.startswith("1."):
+        raise ProjectFormatError("This project requires an unsupported Flowdesk reader version.")
+    features = manifest.get("features", {})
+    if not isinstance(features, dict):
+        raise ProjectFormatError("Project feature declarations are invalid.")
+    required_features = features.get("required", [])
+    if not isinstance(required_features, list) or any(not isinstance(item, str) for item in required_features):
+        raise ProjectFormatError("Required feature declarations are invalid.")
+    if required_features:
+        raise ProjectFormatError("This project declares required features not supported by this reader.")
     for studio, expected_path in DOCUMENT_PATHS.items():
         if documents.get(studio) != expected_path:
             raise ProjectFormatError(f"Invalid document path for {studio}.")
@@ -233,7 +245,9 @@ class ProjectArchive:
                         continue
                     data = archive.read(name)
                     expected = manifest.get("checksums", {}).get(name)
-                    if expected is not None and _sha256(data) != expected:
+                    if expected is None:
+                        raise ProjectFormatError(f"Missing checksum: {name}")
+                    if _sha256(data) != expected:
                         raise ProjectFormatError(f"Checksum mismatch: {name}")
                     entries[name] = data
                 for studio, entry_path in DOCUMENT_PATHS.items():
