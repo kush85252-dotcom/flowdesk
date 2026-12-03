@@ -607,6 +607,15 @@ class MindMapStudio(QWidget):
             "relations": [list(pair) for pair in self.relations],
         }
 
+    @staticmethod
+    def _validated_ancestor_chain(node_id, records):
+        depth = 0
+        parent_id = records[node_id].get("parent_id")
+        while parent_id is not None:
+            depth += 1
+            parent_id = records[parent_id].get("parent_id")
+        return range(depth)
+
     def _load_data(self, data):
         """Validate the complete graph before replacing the visible document."""
         if not isinstance(data, dict) or data.get("format") != "flowdesk-mindmap":
@@ -615,6 +624,8 @@ class MindMapStudio(QWidget):
         if not isinstance(records, list):
             raise ValueError("Mind-map nodes must be a list.")
 
+        if len(records) > 1000:
+            raise ValueError("Mind maps are limited to 1,000 nodes per document.")
         validated = {}
         for record in records:
             if not isinstance(record, dict):
@@ -658,6 +669,8 @@ class MindMapStudio(QWidget):
 
         for node_id in validated:
             visit(node_id)
+        if max((len(self._validated_ancestor_chain(node_id, validated)) for node_id in validated), default=0) > 200:
+            raise ValueError("Mind-map hierarchy exceeds the supported depth of 200 levels.")
 
         relations = data.get("relations", [])
         if not isinstance(relations, list):
@@ -668,6 +681,8 @@ class MindMapStudio(QWidget):
             if not isinstance(pair, (list, tuple)) or len(pair) != 2:
                 raise ValueError("Each mind-map relationship must contain two node IDs.")
             source_id, target_id = pair
+            if not isinstance(source_id, str) or not isinstance(target_id, str):
+                raise ValueError("Mind-map relationship IDs must be strings.")
             if source_id not in validated or target_id not in validated or source_id == target_id:
                 raise ValueError("Mind-map relationship references an invalid node.")
             key = frozenset((source_id, target_id))
