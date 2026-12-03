@@ -1,0 +1,250 @@
+"""Safe reader and atomic writer for native .flowdesk project containers.
+
+The format is a ZIP archive with a JSON manifest and independently stored
+Studio documents. Entries are read in memory; this module never extracts
+untrusted archive paths to the filesystem.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+import uuid
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from typing import Any, Mapping
+
+
+FORMAT_ID = "com.ternelstudios.flowdesk"
+FORMAT_VERSION = "1.0.0"
+MANIFEST_PATH = "manifest.json"
+DOCUMENT_PATHS = {
+    "flowchart": "workspace/flowchart.json",
+    "mindmap": "workspace/mindmap.json",
+    "notes": "workspace/notes.json",
+    "pseudocode": "workspace/pseudocode.json",
+}
+SUPPORTED_COMPRESSION = {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
+
+
+class ProjectFormatError(ValueError):
+    """Raised when a .flowdesk project is invalid or unsupported."""
+
+
+class ProjectLimits:
+    """Conservative limits applied before archive contents are read."""
+
+    MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
+    MAX_ENTRIES = 10_000
+    MAX_ENTRY_BYTES = 128 * 1024 * 1024
+    MAX_TOTAL_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
+    MAX_MANIFEST_BYTES = 2 *  1024 * 1024
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _json_bytes(value: Any) -> bytes:
+    return (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+
+
+def _safe_name(name: str) -> str:
+    if not isinstance(name, str) or not name or "\\" in name or "\x00" in name:
+        raise ProjectFormatError("Archive contains an invalid entry path.")
+    path = PurePosixPath(name)
+    if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+        raise ProjectFormatError(f"Unsafe archive path: {name!r}")
+    if len(path.parts) == 0 or ":" in path.parts[0]:
+        raise ProjectFormatError(f"Unsafe archive path: {name!r}")
+    return path.as_posix()
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _validate_manifest(manifest: Any) -> dict[str, Any]:
+    if not isinstance(manifest, dict):
+        raise ProjectFormatError("Project manifest must be a JSON object.")
+    fmt = manifest.get("format")
+    project = manifest.get("project")
+    documents = manifest.get("documents")
+    if not isinstance(fmt, dict) or fmt.get("id") != FORMAT_ID:
+        raise ProjectFormatError("This is not a Flowdesk project.")
+    version = fmt.get("version")
+    if not isinstance(version, str) or not version.startswith("1."):
+        raise ProjectFormatError(f"Unsupported Flowdesk format version: {version!r}")
+    if not isinstance(project, dict) or not isinstance(project.get("id"), str):
+        raise ProjectFormatError("Project identity is missing or invalid.")
+    if not isinstance(project.get("name"), str):
+        raise ProjectFormatError("Project name is missing or invalid.")
+    if not isinstance(documents, dict):
+        raise ProjectFormatError("Project document index is missing.")
+    for studio, expected_path in DOCUMENT_PATHS.items():
+        if documents.get(studio) != expected_path:
+            raise ProjectFormatError(f"Invalid document path for {studio}.")
+    checksums = manifest.get("checksums", {})
+    if not isinstance(checksums, dict):
+        raise ProjectFormatError("Manifest checksums must be an object.")
+    for name, digest in checksums.items():
+        _safe_name(name)
+        if not isinstance(digest, str) or len(digest) != 64:
+            raise ProjectFormatError(f"Invalid SHA-256 checksum for {name!r}.")
+    return manifest
+
+
+class ProjectArchive:
+    """Create, inspect and read .flowdesk containers.
+
+    Documents are JSON-compatible Python values. Assets are raw bytes keyed
+    by safe relative archive paths, normally under assets/.
+    """
+
+    @staticmethod
+    def new_project(name: str = "Untitled Project") -> dict[str, Any]:
+        now = _utc_now()
+        return {
+            "format": {
+                "id": FORMAT_ID,
+                "version": FORMAT_VERSION,
+                "min_reader_version": FORMAT_VERSION,
+            },
+            "project": {
+                "id": str(uuid.uuid4()),
+                "name": name.strip() or "Untitled Project",
+                "created_utc": now,
+                "modified_utc": now,
+            },
+            "documents": dict(DOCUMENT_PATHS),
+            "features": {"required": [], "optional": []},
+            "checksums": {},
+        }
+
+    @classmethod
+    def write(
+        cls,
+        destination: str | Path,
+        documents: Mapping[str, Any],
+        *,
+        name: str = "Untitled Project",
+        project_id: str | None = None,
+        assets: Mapping[str, bytes] | None = None,
+        extra_entries: Mapping[str, bytes] | None = None,
+        created_utc: str | None = None,
+    ) -> dict[str, Any]:
+        """Write a complete project through a same-directory temporary file."""
+        target = Path(destination)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        manifest = cls.new_project(name)
+        if project_id:
+            manifest["project"]["id"] = project_id
+        if created_utc:
+            manifest["project"]["created_utc"] = created_utc
+        payloads: dict[str, bytes] = {}
+        for studio, path in DOCUMENT_PATHS.items():
+            value = documents.get(studio, {})
+            if not isinstance(value, (dict, list, str, int, float, bool)) and value is not None:
+                raise ProjectFormatError(f"Document {studio!r} is not JSON-compatible.")
+            payloads[path] = _json_bytes(value)
+        for source in (assets or {}, extra_entries or {}):
+            for raw_name, content in source.items():
+                name_checked = _safe_name(raw_name)
+                if name_checked == MANIFEST_PATH or name_checked in payloads:
+                    raise ProjectFormatError(f"Reserved project entry: {name_checked}")
+                if not isinstance(content, bytes):
+                    raise ProjectFormatError(f"Entry {name_checked!r} must contain bytes.")
+                if name_checked in payloads:
+                    raise ProjectFormatError(f"Duplicate project entry: {name_checked}")
+                payloads[name_checked] = content
+        manifest["project"]["modified_utc"] = _utc_now()
+        manifest["checksums"] = {path: _sha256(data) for path, data in sorted(payloads.items())}
+
+        temp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                prefix=f".{target.name}.", suffix=".tmp", dir=target.parent, delete=False
+            ) as handle:
+                temp_path = Path(handle.name)
+            with zipfile.ZipFile(temp_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
+                archive.writestr(MANIFEST_PATH, _json_bytes(manifest))
+                for path, data in sorted(payloads.items()):
+                    archive.writestr(path, data, compress_type=zipfile.ZIP_DEFLATED)
+            # Re-open and validate the finished temporary archive before replacement.
+            cls.read(temp_path)
+            os.replace(temp_path, target)
+            temp_path = None
+        except (OSError, zipfile.BadZipFile) as error:
+            raise ProjectFormatError(f"Could not write project: {error}") from error
+        finally:
+            if temp_path is not None:
+                try:
+                    temp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        return manifest
+
+    @classmethod
+    def read(cls, source: str | Path) -> dict[str, Any]:
+        """Read and validate a project without extracting archive entries."""
+        path = Path(source)
+        try:
+            if path.stat().st_size > ProjectLimits.MAX_ARCHIVE_BYTES:
+                raise ProjectFormatError("Project archive exceeds the size limit.")
+            with zipfile.ZipFile(path, "r") as archive:
+                infos = archive.infolist()
+                if len(infos) > ProjectLimits.MAX_ENTRIES:
+                    raise ProjectFormatError("Project contains too many archive entries.")
+                seen: set[str] = set()
+                total = 0
+                for info in infos:
+                    name = _safe_name(info.filename)
+                    if name in seen:
+                        raise ProjectFormatError(f"Duplicate archive entry: {name}")
+                    seen.add(name)
+                    if info.is_dir():
+                        continue
+                    if info.compress_type not in SUPPORTED_COMPRESSION:
+                        raise ProjectFormatError(f"Unsupported compression method for {name}.")
+                    if info.file_size > ProjectLimits.MAX_ENTRY_BYTES:
+                        raise ProjectFormatError(f"Archive entry is too large: {name}")
+                    total += info.file_size
+                    if total > ProjectLimits.MAX_TOTAL_UNCOMPRESSED_BYTES:
+                        raise ProjectFormatError("Project expands beyond the total size limit.")
+                    # Unix symlink entries are not valid project payloads.
+                    mode = (info.external_attr >> 16) & 0xFFFF
+                    if (mode & 0o170000) == 0o120000:
+                        raise ProjectFormatError(f"Symbolic links are not allowed: {name}")
+                if MANIFEST_PATH not in seen:
+                    raise ProjectFormatError("Project manifest is missing.")
+                manifest_info = archive.getinfo(MANIFEST_PATH)
+                if manifest_info.file_size > ProjectLimits.MAX_MANIFEST_BYTES:
+                    raise ProjectFormatError("Project manifest is too large.")
+                try:
+                    manifest = json.loads(archive.read(MANIFEST_PATH).decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                    raise ProjectFormatError("Project manifest is not valid UTF-8 JSON.") from error
+                _validate_manifest(manifest)
+                entries: dict[str, bytes] = {}
+                for name in seen:
+                    if name == MANIFEST_PATH:
+                        continue
+                    data = archive.read(name)
+                    expected = manifest.get("checksums", {}).get(name)
+                    if expected is not None and _sha256(data) != expected:
+                        raise ProjectFormatError(f"Checksum mismatch: {name}")
+                    entries[name] = data
+                for studio, entry_path in DOCUMENT_PATHS.items():
+                    if entry_path not in entries:
+                        raise ProjectFormatError(f"Required Studio document is missing: {studio}")
+                    try:
+                        json.loads(entries[entry_path].decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                        raise ProjectFormatError(f"Studio document is invalid JSON: {studio}") from error
+                return {"manifest": manifest, "entries": entries}
+        except ProjectFormatError:
+            raise
+        except (OSError, zipfile.BadZipFile, KeyError, RuntimeError) as error:
+            raise ProjectFormatError(f"Could not read project: {error}") from error
