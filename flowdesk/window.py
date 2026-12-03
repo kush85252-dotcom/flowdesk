@@ -27,13 +27,13 @@ QLabel#BrandMark {
     min-height: 38px; max-height: 38px; qproperty-alignment: AlignCenter;
 }
 QLabel#Brand { font-size: 20px; font-weight: 750; color: #f4f7ff; }
-QLabel#Tagline { color: #71839c; font-size: 9px; font-weight: 700; letter-spacing: 2px; }
+QLabel#Tagline { color: #a6b7cd; font-size: 9px; font-weight: 700; letter-spacing: 2px; }
 QLabel#SectionLabel {
-    color: #687c96; font-size: 9px; font-weight: 800;
+    color: #a4b6cd; font-size: 9px; font-weight: 800;
     padding: 16px 10px 7px; letter-spacing: 1.5px;
 }
 QPushButton#NavButton {
-    background: transparent; color: #91a2b9; border: 0; border-radius: 9px;
+    background: transparent; color: #bdcadd; border: 0; border-radius: 9px;
     padding: 11px 12px; text-align: left; font-size: 12px; font-weight: 600;
 }
 QPushButton#NavButton:hover { background: #1a2940; color: #edf4ff; }
@@ -44,12 +44,12 @@ QFrame#SidebarFooter {
     background: #142238; border: 1px solid #263b59; border-radius: 12px;
 }
 QLabel#FooterTitle { color: #dce8fb; font-size: 11px; font-weight: 700; }
-QLabel#FooterText { color: #8297b4; font-size: 10px; }
+QLabel#FooterText { color: #b2c2d7; font-size: 10px; }
 QWidget#Content { background: #0d1420; }
 QFrame#Topbar {
     background: #111c2b; border: 1px solid #202d40; border-radius: 13px;
 }
-QLabel#Breadcrumb { color: #9aabc2; font-size: 12px; font-weight: 600; }
+QLabel#Breadcrumb { color: #c1cee0; font-size: 12px; font-weight: 600; }
 QLineEdit#Search {
     background: #0c1522; border: 1px solid #29394f; border-radius: 9px;
     color: #eaf1fc; padding: 9px 12px; font-size: 11px;
@@ -72,7 +72,7 @@ QPushButton#Secondary {
 QPushButton#Secondary:hover { background: #223751; }
 QLabel#Eyebrow { color: #79aaff; font-size: 9px; font-weight: 800; letter-spacing: 2px; }
 QLabel#HeroTitle { color: #f1f6ff; font-size: 29px; font-weight: 750; }
-QLabel#HeroCopy { color: #91a3bd; font-size: 12px; }
+QLabel#HeroCopy { color: #b7c6da; font-size: 12px; }
 QFrame#Hero {
     background: #152842; border: 1px solid #29476d; border-radius: 17px;
 }
@@ -85,22 +85,64 @@ QFrame#Panel, QFrame#StudioCard {
 }
 QFrame#StudioCard:hover { border: 1px solid #426a9e; background: #16263a; }
 QLabel#PanelTitle { color: #eaf1fc; font-size: 13px; font-weight: 700; }
-QLabel#PanelHint { color: #8295af; font-size: 10px; }
+QLabel#PanelHint { color: #adbed3; font-size: 10px; }
 QLabel#CardIcon {
     background: #1d3554; color: #8db9ff; border-radius: 10px;
     min-width: 35px; max-width: 35px; min-height: 35px; max-height: 35px;
     font-size: 16px; font-weight: 700; qproperty-alignment: AlignCenter;
 }
 QLabel#CardTitle { color: #e8f0fc; font-size: 12px; font-weight: 700; }
-QLabel#CardCopy { color: #8295af; font-size: 10px; }
+QLabel#CardCopy { color: #adbed3; font-size: 10px; }
 QLabel#StatValue { color: #f0f5ff; font-size: 21px; font-weight: 750; }
-QLabel#StatCaption { color: #8194ae; font-size: 9px; font-weight: 650; }
+QLabel#StatCaption { color: #aebfd4; font-size: 9px; font-weight: 650; }
 QLabel#PageTitle { color: #f1f6ff; font-size: 24px; font-weight: 750; }
-QLabel#Muted { color: #879ab4; font-size: 11px; }
+QLabel#Muted { color: #b3c3d8; font-size: 11px; }
 QFrame#PlaceholderHero {
     background: #14253b; border: 1px solid #29415f; border-radius: 16px;
 }
-QScrollArea { border: 0; background: transparent; }
+/* Keep secondary copy, settings text, menus and dialogs readable on the dark surface. */
+QLabel#SettingsTitle, QLabel#SettingsFieldLabel {
+    color: #e4edf9;
+    font-size: 13px;
+    font-weight: 700;
+}
+QLabel#SettingsHint, QLabel#SettingsPath {
+    color: #b3c3d8;
+    font-size: 11px;
+}
+QCheckBox, QRadioButton {
+    color: #dce6f4;
+    spacing: 8px;
+}
+QCheckBox:disabled, QRadioButton:disabled {
+    color: #9aabc2;
+}
+QLineEdit, QTextEdit, QPlainTextEdit {
+    placeholder-text-color: #9aadc5;
+}
+QMenu {
+    background: #142238;
+    color: #e7edf7;
+    border: 1px solid #36506f;
+    padding: 5px;
+}
+QMenu::item {
+    color: #e0e9f6;
+    padding: 7px 24px;
+    border-radius: 5px;
+}
+QMenu::item:selected {
+    background: #25466d;
+    color: #ffffff;
+}
+QMessageBox, QMessageBox QLabel {
+    background: #111e2e;
+    color: #e7edf7;
+}
+QDialog, QDialog QWidget {
+    color: #e7edf7;
+}
+\nQScrollArea { border: 0; background: transparent; }
 
 /* Shared dark controls used by Notes, Mind Map and Pseudocode Studios. */
 QLineEdit, QTextEdit, QPlainTextEdit, QListWidget, QComboBox {
