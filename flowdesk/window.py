@@ -99,6 +99,141 @@ QFrame#PlaceholderHero {
     background: #14253b; border: 1px solid #29415f; border-radius: 16px;
 }
 QScrollArea { border: 0; background: transparent; }
+
+/* Shared dark controls used by Notes, Mind Map and Pseudocode Studios. */
+QLineEdit, QTextEdit, QPlainTextEdit, QListWidget, QComboBox {
+    background: #0b1523;
+    color: #e7edf7;
+    border: 1px solid #2a3b52;
+    border-radius: 9px;
+    padding: 9px 11px;
+    selection-background-color: #315b91;
+    selection-color: #ffffff;
+}
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus,
+QListWidget:focus, QComboBox:focus {
+    border: 1px solid #568fe8;
+}
+QLineEdit#DocumentTitle {
+    background: #14243a;
+    border: 1px solid #2d4665;
+    color: #f1f6ff;
+    font-size: 13px;
+    font-weight: 650;
+    padding: 10px 13px;
+}
+QTextEdit#RichTextEditor {
+    background: #101b2a;
+    border: 1px solid #26384f;
+    border-radius: 12px;
+    padding: 18px 20px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+QPlainTextEdit#PseudocodeEditor {
+    background: #0a1421;
+    border: 1px solid #26384f;
+    border-radius: 12px;
+    padding: 16px 18px;
+    color: #dce8f8;
+    font-size: 12px;
+    selection-background-color: #315b91;
+}
+QToolBar#StudioToolbar {
+    background: #142238;
+    border: 1px solid #263b56;
+    border-radius: 10px;
+    spacing: 5px;
+    padding: 5px;
+}
+QToolBar#StudioToolbar QToolButton {
+    background: transparent;
+    color: #c6d5e9;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 11px;
+    font-weight: 650;
+}
+QToolBar#StudioToolbar QToolButton:hover {
+    background: #243b59;
+    border-color: #36577e;
+    color: #ffffff;
+}
+QComboBox {
+    min-height: 20px;
+    padding-right: 26px;
+}
+QComboBox::drop-down {
+    border: 0;
+    width: 24px;
+}
+QComboBox QAbstractItemView {
+    background: #142238;
+    color: #e7edf7;
+    border: 1px solid #36506f;
+    selection-background-color: #25466d;
+    padding: 5px;
+}
+QListWidget {
+    padding: 5px;
+    outline: 0;
+}
+QListWidget::item {
+    color: #c7d6e9;
+    border-radius: 7px;
+    padding: 9px 8px;
+    margin: 2px 0;
+}
+QListWidget::item:hover { background: #1a2c43; }
+QListWidget::item:selected {
+    background: #203d61;
+    color: #eaf3ff;
+}
+QFrame#Panel {
+    background: #111e2e;
+    border: 1px solid #26384f;
+    border-radius: 12px;
+}
+QGraphicsView#MindMapCanvas {
+    background: #0c1421;
+    border: 1px solid #26384f;
+    border-radius: 12px;
+}
+QSplitter::handle {
+    background: #0d1420;
+    width: 5px;
+}
+QSplitter::handle:hover { background: #416a9d; }
+QScrollBar:vertical {
+    background: #0d1725;
+    width: 10px;
+    margin: 3px;
+    border-radius: 5px;
+}
+QScrollBar::handle:vertical {
+    background: #344a65;
+    min-height: 28px;
+    border-radius: 5px;
+}
+QScrollBar::handle:vertical:hover { background: #5278a5; }
+QScrollBar:horizontal {
+    background: #0d1725;
+    height: 10px;
+    margin: 3px;
+    border-radius: 5px;
+}
+QScrollBar::handle:horizontal {
+    background: #344a65;
+    min-width: 28px;
+    border-radius: 5px;
+}
+QToolTip {
+    background: #1b2c43;
+    color: #f0f5ff;
+    border: 1px solid #3a5576;
+    padding: 5px 7px;
+}
 """
 
 

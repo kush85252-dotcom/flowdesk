@@ -181,8 +181,8 @@ class MindMapStudio(QWidget):
         header.addWidget(self.document_title)
         root.addLayout(header)
 
-        toolbar = QHBoxLayout()
-        toolbar.setSpacing(6)
+        edit_toolbar = QHBoxLayout()
+        edit_toolbar.setSpacing(7)
         for text, callback in (
             ("＋ Root", self.add_root),
             ("＋ Child", self.add_child),
@@ -192,26 +192,32 @@ class MindMapStudio(QWidget):
             ("Collapse", self.collapse_selected),
             ("Expand all", self.expand_all),
         ):
-            toolbar.addWidget(self._button(text, callback, text == "＋ Child"))
+            edit_toolbar.addWidget(self._button(text, callback, text == "＋ Child"))
+        edit_toolbar.addStretch()
+
+        view_toolbar = QHBoxLayout()
+        view_toolbar.setSpacing(7)
         self.layout_combo = QComboBox()
+        self.layout_combo.setMinimumWidth(165)
         self.layout_combo.addItems(["Horizontal tree", "Vertical tree"])
         self.layout_combo.currentIndexChanged.connect(self.apply_layout)
-        toolbar.addWidget(self.layout_combo)
-        toolbar.addStretch()
-        toolbar.addWidget(self._button("Undo", self.undo))
-        toolbar.addWidget(self._button("Redo", self.redo))
-        toolbar.addWidget(self._button("Fit", self.fit_all))
-        toolbar.addWidget(self._button("Export PNG", self.export_png))
-        toolbar.addWidget(self._button("Save", self.save_document, True))
-        root.addLayout(toolbar)
+        view_toolbar.addWidget(self.layout_combo)
+        view_toolbar.addStretch()
+        view_toolbar.addWidget(self._button("Undo", self.undo))
+        view_toolbar.addWidget(self._button("Redo", self.redo))
+        view_toolbar.addWidget(self._button("Fit canvas", self.fit_all))
+        view_toolbar.addWidget(self._button("Export PNG", self.export_png))
+        view_toolbar.addWidget(self._button("Save map", self.save_document, True))
+        root.addLayout(edit_toolbar)
+        root.addLayout(view_toolbar)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
 
         library = QFrame()
         library.setObjectName("Panel")
-        library.setMinimumWidth(170)
-        library.setMaximumWidth(235)
+        library.setMinimumWidth(155)
+        library.setMaximumWidth(220)
         library_layout = QVBoxLayout(library)
         library_layout.setContentsMargins(12, 12, 12, 12)
         library_layout.setSpacing(8)
@@ -240,13 +246,14 @@ class MindMapStudio(QWidget):
         self.scene = QGraphicsScene(self)
         self.scene.setSceneRect(-3000, -3000, 6000, 6000)
         self.view = MindMapView(self.scene)
+        self.view.setFrameShape(QFrame.Shape.NoFrame)
         self.scene.selectionChanged.connect(self._selection_changed)
         center_layout.addWidget(self.view, 1)
 
         inspector = QFrame()
         inspector.setObjectName("Panel")
-        inspector.setMinimumWidth(205)
-        inspector.setMaximumWidth(275)
+        inspector.setMinimumWidth(185)
+        inspector.setMaximumWidth(250)
         inspector_layout = QVBoxLayout(inspector)
         inspector_layout.setContentsMargins(13, 13, 13, 13)
         inspector_layout.setSpacing(8)
