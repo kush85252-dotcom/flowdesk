@@ -99,8 +99,8 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
             raise ProjectFormatError(f"Project {timestamp_key} timestamp is invalid.") from error
         if parsed.tzinfo is None:
             raise ProjectFormatError(f"Project {timestamp_key} timestamp must include a timezone.")
-    if not isinstance(documents, dict):
-        raise ProjectFormatError("Project document index is missing.")
+    if not isinstance(documents, dict) or set(documents) != set(DOCUMENT_PATHS):
+        raise ProjectFormatError("Project document index is missing or contains unknown Studios.")
     minimum_reader = fmt.get("min_reader_version")
     if not isinstance(minimum_reader, str) or not re.fullmatch(r"1\.\d+\.\d+", minimum_reader):
         raise ProjectFormatError("This project requires an unsupported Flowdesk reader version.")
@@ -109,9 +109,14 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     features = manifest.get("features", {})
     if not isinstance(features, dict):
         raise ProjectFormatError("Project feature declarations are invalid.")
-    required_features = features.get("required", [])
-    if not isinstance(required_features, list) or any(not isinstance(item, str) for item in required_features):
+    required_features = features.get("required")
+    optional_features = features.get("optional")
+    if (not isinstance(required_features, list)
+            or any(not isinstance(item, str) or not item for item in required_features)):
         raise ProjectFormatError("Required feature declarations are invalid.")
+    if (not isinstance(optional_features, list)
+            or any(not isinstance(item, str) or not item for item in optional_features)):
+        raise ProjectFormatError("Optional feature declarations are invalid.")
     if required_features:
         raise ProjectFormatError("This project declares required features not supported by this reader.")
     for studio, expected_path in DOCUMENT_PATHS.items():
@@ -169,6 +174,8 @@ class ProjectArchive:
         """Write a complete project through a same-directory temporary file."""
         target = Path(destination)
         target.parent.mkdir(parents=True, exist_ok=True)
+        if not isinstance(name, str):
+            raise ProjectFormatError("Project name must be text.")
         manifest = cls.new_project(name)
         if project_id:
             try:
