@@ -6,7 +6,7 @@ Flowdesk is a modular, local-first Windows desktop workspace for visual thinking
 
 ## Project status
 
-**Early development · Version 0.2.0 · Not yet a V1 release**
+**Early development · Version 0.3.0 · Not yet a V1 release**
 
 Flowdesk is under active development. The application shell and the first major Flowchart Studio workflows are in place. The project is not production-ready yet, and the other studios are still being built.
 
@@ -53,15 +53,16 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-## Workspaces
+## Studios
 
-- **Flowchart Studio:** visual flowchart creation and editing. Currently the most developed workspace.
-- **Notes Studio:** planned Markdown notes and notebook organization.
-- **Research Center:** planned source and findings organization.
-- **Pseudocode Studio:** planned structured pseudocode editing.
-- **Code & Text Editor:** planned multi-tab text and code workspace.
+Flowdesk is organized around four Studios. All four are now reachable from the main application navigation.
 
-Some workspace navigation entries may be placeholders while their editing workflows are being implemented.
+- **Flowchart Studio:** searchable flowchart symbols, drag-to-connect connectors, multiple connector styles, formatting, undo/redo, file save/open, and PNG export.
+- **Mind Map Studio:** create root ideas, child and sibling branches, cross-links between selected nodes, edit node details and colors, collapse branches, switch between horizontal and vertical tree layouts, search nodes, undo/redo, local database saving, and PNG export.
+- **Notes Studio:** rich-text editing with bold, italic, underline, headings and bullet lists, plus local saving and note creation.
+- **Pseudocode Studio:** structured pseudocode drafting with algorithm, conditional, loop and function templates, plus local saving.
+
+The Studios are in active development. Their current capabilities are real and usable, but this milestone is not the completed V1 feature set. Advanced V1 work such as richer document libraries, expanded formatting, interpreter/debugger support, advanced diagram routing, and broader export options remains planned.
 
 ## Architecture
 
@@ -92,11 +93,11 @@ Some workspace navigation entries may be placeholders while their editing workfl
 
 Flowdesk is being developed toward a complete V1. Priorities include:
 
-1. Finish and polish Flowchart Studio's editing workflows.
-2. Improve reliability, file handling, and keyboard interactions.
-3. Build out the remaining studios.
-4. Test the application across real workflows and fix reported issues.
-5. Prepare documentation and release packaging for V1.
+1. Expand and polish the Flowchart Studio editing engine.
+2. Expand Mind Map Studio with advanced node properties, layouts, and navigation.
+3. Expand Notes Studio with notebook organization, tags, search, attachments, and revision history.
+4. Expand Pseudocode Studio with language validation, execution, and debugging.
+5. Strengthen shared project management, recovery, exports, testing, and Windows packaging.
 
 Features may change as development and testing continue. The README describes the current development state, not a promise that every planned feature is already available.
 

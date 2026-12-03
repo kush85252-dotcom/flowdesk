@@ -6,6 +6,22 @@ This project is currently in early development. Entries under **Unreleased** des
 
 ## [Unreleased]
 
+### Studios
+
+#### Added
+- Added Mind Map Studio with editable root, child, and sibling nodes.
+- Added cross-links between two selected mind-map nodes.
+- Added node details, color customization, branch collapse/expand, and horizontal/vertical tree layouts.
+- Added mind-map search, undo/redo, local SQLite persistence, and PNG export.
+- Connected Notes Studio and Pseudocode Studio to the main navigation so their existing editors are accessible.
+- Replaced the previous placeholder workspace navigation with the four V1 Studios: Flowchart, Mind Map, Notes, and Pseudocode.
+- Added a Studio quick-jump field to the top bar.
+
+#### Notes
+- This is an active-development milestone, not a claim that the complete V1 feature set is finished.
+- Advanced Notes organization, Pseudocode interpretation/debugging, and additional diagram/mind-map capabilities remain on the V1 roadmap.
+
+
 ### Flowchart Studio
 
 #### Added

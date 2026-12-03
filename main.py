@@ -8,7 +8,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Flowdesk")
     app.setOrganizationName("Ternel Studios")
-    app.setApplicationVersion("0.1.0")
+    app.setApplicationVersion("0.3.0")
     database = Database()
     database.initialize()
     window = MainWindow(database)

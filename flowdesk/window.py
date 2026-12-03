@@ -7,6 +7,8 @@ from PySide6.QtWidgets import (
 )
 from flowdesk.database import Database
 from flowdesk.studios.flowchart import FlowchartStudio
+from flowdesk.studios.editors import NotesEditor, PseudocodeEditor
+from flowdesk.studios.mindmap import MindMapStudio
 
 
 STYLESHEET = """
@@ -138,7 +140,7 @@ class StudioCard(QFrame):
 
 
 class HomePage(QWidget):
-    def __init__(self, open_flowchart):
+    def __init__(self, open_flowchart, open_mindmap, open_notes, open_pseudocode):
         super().__init__()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(30, 27, 30, 28)
@@ -196,11 +198,10 @@ class HomePage(QWidget):
         cards = QGridLayout()
         cards.setHorizontalSpacing(12)
         cards.setVerticalSpacing(12)
-        cards.addWidget(StudioCard("⌘", "Flowchart Studio", "Turn processes and decisions into clear visual maps.", "Create a flowchart  →", open_flowchart), 0, 0)
-        cards.addWidget(StudioCard("▤", "Notes Studio", "Capture thoughts, organize notes, and keep context close.", "Open notes  →", lambda: None), 0, 1)
-        cards.addWidget(StudioCard("⌕", "Research Center", "Collect sources and shape findings into useful knowledge.", "Explore research  →", lambda: None), 0, 2)
-        cards.addWidget(StudioCard("⌗", "Pseudocode Studio", "Work through logic before turning it into code.", "Draft pseudocode  →", lambda: None), 1, 0)
-        cards.addWidget(StudioCard("{ }", "Code & Text Editor", "Keep snippets, drafts, and technical text together.", "Open editor  →", lambda: None), 1, 1)
+        cards.addWidget(StudioCard("⌘", "Flowchart Studio", "Build visual processes with editable shapes and connectors.", "Open flowcharts  →", open_flowchart), 0, 0)
+        cards.addWidget(StudioCard("◎", "Mind Map Studio", "Explore ideas with branches, relationships, and flexible layouts.", "Open mind maps  →", open_mindmap), 0, 1)
+        cards.addWidget(StudioCard("▤", "Notes Studio", "Write and organize rich-text notes stored locally.", "Open notes  →", open_notes), 1, 0)
+        cards.addWidget(StudioCard("⌗", "Pseudocode Studio", "Draft structured algorithms with reusable templates.", "Open pseudocode  →", open_pseudocode), 1, 1)
         outer.addLayout(cards)
         outer.addStretch(1)
 
@@ -273,14 +274,14 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
         self.nav_buttons = []
         self.flowchart = FlowchartStudio()
+        self.mindmap = MindMapStudio(database)
+        self.notes = NotesEditor(database)
+        self.pseudocode = PseudocodeEditor(database)
         self._add_nav("⌂", "Overview", side, self._make_home())
         self._add_nav("◇", "Flowchart Studio", side, self.flowchart)
-        side.addSpacing(14)
-        side.addWidget(make_label("YOUR TOOLKIT", "SectionLabel"))
-        self._add_nav("▤", "Notes Studio", side, PlaceholderPage("Notes Studio", "A home for your ideas, meeting notes, and Markdown notebooks.", "▤"))
-        self._add_nav("⌕", "Research Center", side, PlaceholderPage("Research Center", "Gather references, connect findings, and keep your research organized.", "⌕"))
-        self._add_nav("⌗", "Pseudocode Studio", side, PlaceholderPage("Pseudocode Studio", "Shape algorithms and reason about logic before implementation.", "⌗"))
-        self._add_nav("{ }", "Code & Text Editor", side, PlaceholderPage("Code & Text Editor", "A focused space for technical drafts, snippets, and plain text.", "{ }"))
+        self._add_nav("◎", "Mind Map Studio", side, self.mindmap)
+        self._add_nav("▤", "Notes Studio", side, self.notes)
+        self._add_nav("⌗", "Pseudocode Studio", side, self.pseudocode)
         side.addStretch()
 
         footer = QFrame()
@@ -292,7 +293,7 @@ class MainWindow(QMainWindow):
         footer_layout.addWidget(make_label("Offline-friendly. Local-first. Yours.", "FooterText"))
         side.addWidget(footer)
         side.addSpacing(12)
-        side.addWidget(make_label("TERNEL STUDIOS  ·  V0.1.0", "Tagline"))
+        side.addWidget(make_label("TERNEL STUDIOS  ·  V0.3.0", "Tagline"))
 
         content = QWidget()
         content.setObjectName("Content")
@@ -309,9 +310,10 @@ class MainWindow(QMainWindow):
         top_layout.addStretch()
         search = QLineEdit()
         search.setObjectName("Search")
-        search.setPlaceholderText("Search your workspace…")
+        search.setPlaceholderText("Jump to a Studio…")
         search.setFixedWidth(230)
         search.setClearButtonEnabled(True)
+        search.returnPressed.connect(lambda: self._jump_to_studio(search.text()))
         top_layout.addWidget(search)
         self.add_process_button = make_button("+ Process", "Primary")
         self.add_process_button.clicked.connect(self.flowchart.add_process)
@@ -331,7 +333,25 @@ class MainWindow(QMainWindow):
         self.navigate(0)
 
     def _make_home(self):
-        return HomePage(lambda: self.navigate(1))
+        return HomePage(
+            lambda: self.navigate(1),
+            lambda: self.navigate(2),
+            lambda: self.navigate(3),
+            lambda: self.navigate(4),
+        )
+
+    def _jump_to_studio(self, query):
+        query = query.strip().casefold()
+        choices = {
+            "overview": 0,
+            "flowchart": 1,
+            "mind map": 2,
+            "mindmap": 2,
+            "notes": 3,
+            "pseudocode": 4,
+        }
+        if query in choices:
+            self.navigate(choices[query])
 
     def _add_nav(self, symbol, title, side_layout, page):
         index = self.pages.addWidget(page)
