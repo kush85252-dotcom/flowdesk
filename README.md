@@ -42,6 +42,45 @@ Flowchart Studio is the most developed workspace so far.
 
 **Still in development:** fixed connection-point editing, draggable connector waypoints, more advanced routing, and further editor polish.
 
+## Native project format
+
+Flowdesk is introducing its native **Flowdesk File Format (FFX)** using the
+`.flowdesk` extension. The planned format is a ZIP-based project container
+with a JSON manifest, separate JSON documents for each Studio, and optional
+embedded assets.
+
+### FFX 1.0 architecture
+
+```text
+MyProject.flowdesk
+├── manifest.json
+├── workspace/
+│   ├── flowchart.json
+│   ├── mindmap.json
+│   ├── notes.json
+│   └── pseudocode.json
+├── assets/
+└── extensions/
+```
+
+The initial archive-engine foundation lives in `flowdesk/project_format/`.
+It includes ZIP reading and writing, manifest checks, SHA-256 integrity
+verification, archive path and size checks, and same-directory temporary-file
+replacement when saving. A JSON Schema for the manifest and focused archive
+tests are included.
+
+**Integration status:** the archive engine is a foundation, not yet the
+application's unified project workflow. Flowchart's existing `.fdflow`
+format and the Studios' existing local persistence remain unchanged. Main
+window commands for New Project, Open Project, Save and Save As, along with
+faithful Studio-data import/export and migration handling, are still to be
+implemented. Do not treat a `.flowdesk` file as a fully supported user-facing
+project format until that integration and runtime testing are complete.
+
+The format is designed to remain local-first and backward-compatible. Unknown
+optional data should be preserved by future readers, while unsupported
+required features or incompatible major versions must be rejected safely.
+
 ## Run locally
 
 Requirements: Python 3.10+ and Windows (other desktop platforms may work, but Windows is the primary target).
@@ -73,7 +112,7 @@ Flowdesk stores user preferences in a versioned JSON file under the operating sy
 1. **Presentation:** PySide6 and Qt widgets.
 2. **Core services:** application logic, database operations, search, autosave, and recovery. These are being implemented incrementally.
 3. **Persistence:** SQLite and the local filesystem.
-4. **Diagram interchange:** versioned JSON-based `.fdflow` files.
+4. **Diagram interchange:** versioned JSON-based `.fdflow` files; native workspace-container foundation in `.flowdesk`.
 
 ## Technology
 
@@ -82,7 +121,8 @@ Flowdesk stores user preferences in a versioned JSON file under the operating sy
 | Language | Python |
 | Desktop GUI | PySide6 |
 | Database | SQLite |
-| Diagram format | JSON / .fdflow |
+| Diagram format | JSON / .fdflow (existing) |
+| Project container | ZIP + JSON / .flowdesk (engine foundation) |
 | Primary platform | Windows x64 |
 
 ## Design principles
