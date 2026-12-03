@@ -64,6 +64,10 @@ Flowdesk is organized around four Studios. All four are now reachable from the m
 
 The Studios are in active development. Their current capabilities are real and usable, but this milestone is not the completed V1 feature set. Advanced V1 work such as richer document libraries, expanded formatting, interpreter/debugger support, advanced diagram routing, and broader export options remains planned.
 
+## Settings
+
+Flowdesk stores user preferences in a versioned JSON file under the operating system application configuration directory. Settings are kept separate from project content. The Settings page currently supports global Standard/Advanced mode, startup Studio selection, last-session restoration, and window-size persistence. Advanced Studio controls are being added incrementally; the mode switch is the global foundation, not a claim that every planned advanced tool is already implemented.
+
 ## Architecture
 
 1. **Presentation:** PySide6 and Qt widgets.

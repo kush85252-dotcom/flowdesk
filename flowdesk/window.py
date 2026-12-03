@@ -6,6 +6,8 @@ from PySide6.QtWidgets import (
     QPushButton, QStackedWidget, QVBoxLayout, QWidget,
 )
 from flowdesk.database import Database
+from flowdesk.settings_manager import SettingsManager
+from flowdesk.settings_page import SettingsPage
 from flowdesk.studios.flowchart import FlowchartStudio
 from flowdesk.studios.editors import NotesEditor, PseudocodeEditor
 from flowdesk.studios.mindmap import MindMapStudio
@@ -373,11 +375,15 @@ class PlaceholderPage(QWidget):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, database: Database):
+    def __init__(self, database: Database, settings: SettingsManager | None = None):
         super().__init__()
         self.database = database
+        self.settings = settings or SettingsManager(self)
         self.setWindowTitle("Flowdesk")
-        self.resize(1440, 900)
+        self.resize(
+            self.settings.get("workspace.window_width", 1440),
+            self.settings.get("workspace.window_height", 900),
+        )
         self.setMinimumSize(1080, 700)
         self.setStyleSheet(STYLESHEET)
 
@@ -412,11 +418,14 @@ class MainWindow(QMainWindow):
         self.mindmap = MindMapStudio(database)
         self.notes = NotesEditor(database)
         self.pseudocode = PseudocodeEditor(database)
+        self.settings_page = SettingsPage(self.settings)
+        self.settings_page.advanced_mode_changed.connect(self._set_advanced_mode)
         self._add_nav("⌂", "Overview", side, self._make_home())
         self._add_nav("◇", "Flowchart Studio", side, self.flowchart)
         self._add_nav("◎", "Mind Map Studio", side, self.mindmap)
         self._add_nav("▤", "Notes Studio", side, self.notes)
         self._add_nav("⌗", "Pseudocode Studio", side, self.pseudocode)
+        self._add_nav("⚙", "Settings", side, self.settings_page)
         side.addStretch()
 
         footer = QFrame()
@@ -450,6 +459,10 @@ class MainWindow(QMainWindow):
         search.setClearButtonEnabled(True)
         search.returnPressed.connect(lambda: self._jump_to_studio(search.text()))
         top_layout.addWidget(search)
+        self.mode_button = make_button("Standard Mode", "IconButton")
+        self.mode_button.setCheckable(True)
+        self.mode_button.toggled.connect(self._set_advanced_mode)
+        top_layout.addWidget(self.mode_button)
         self.add_process_button = make_button("+ Process", "Primary")
         self.add_process_button.clicked.connect(self.flowchart.add_process)
         self.add_decision_button = make_button("+ Decision", "Secondary")
@@ -465,7 +478,46 @@ class MainWindow(QMainWindow):
         root_layout.addWidget(content, 1)
         self.setCentralWidget(root)
         self._add_shortcuts()
-        self.navigate(0)
+        self.settings.settings_changed.connect(self._on_setting_changed)
+        self._sync_mode_button()
+        self._restore_start_page()
+
+    def _sync_mode_button(self):
+        advanced = self.settings.get("mode") == "advanced"
+        blocked = self.mode_button.blockSignals(True)
+        self.mode_button.setChecked(advanced)
+        self.mode_button.setText("Advanced Mode" if advanced else "Standard Mode")
+        self.mode_button.blockSignals(blocked)
+
+    def _set_advanced_mode(self, enabled):
+        self.settings.set("mode", "advanced" if enabled else "standard")
+        self._sync_mode_button()
+
+    def _on_setting_changed(self, key, value):
+        if key in ("mode", "*"):
+            self._sync_mode_button()
+
+    def _restore_start_page(self):
+        default_page = self.settings.get("general.default_studio", "overview")
+        if self.settings.get("general.restore_last_session", True):
+            page = self.settings.get("workspace.last_page", default_page)
+        else:
+            page = default_page
+        indexes = {
+            "overview": 0, "flowchart": 1, "mindmap": 2,
+            "notes": 3, "pseudocode": 4, "settings": 5,
+        }
+        self.navigate(indexes.get(page, 0))
+
+    def closeEvent(self, event):
+        page_keys = ["overview", "flowchart", "mindmap", "notes", "pseudocode", "settings"]
+        index = self.pages.currentIndex()
+        if 0 <= index < len(page_keys):
+            self.settings.set("workspace.last_page", page_keys[index])
+        self.settings.set("workspace.window_width", self.width())
+        self.settings.set("workspace.window_height", self.height())
+        self.settings.save()
+        super().closeEvent(event)
 
     def _make_home(self):
         return HomePage(
@@ -484,6 +536,7 @@ class MainWindow(QMainWindow):
             "mindmap": 2,
             "notes": 3,
             "pseudocode": 4,
+            "settings": 5,
         }
         if query in choices:
             self.navigate(choices[query])

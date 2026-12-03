@@ -6,6 +6,13 @@ This project is currently in early development. Entries under **Unreleased** des
 
 ## [Unreleased]
 
+### Settings foundation
+- Added a versioned JSON settings manager using the application-specific configuration directory.
+- Added atomic settings writes, defaults, validation, and preservation of malformed settings files for recovery.
+- Added a Settings page with global Standard/Advanced mode, startup Studio selection, session restoration, and settings reset.
+- Added persistence for the last open page and main window dimensions.
+- Added a global mode switch in the application top bar.
+
 ### Studios
 
 #### Added
