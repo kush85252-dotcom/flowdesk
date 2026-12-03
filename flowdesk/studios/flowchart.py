@@ -877,6 +877,10 @@ class FlowchartStudio(QWidget):
             if not node_id or node_id in node_ids:
                 raise ValueError("Flowchart node IDs must be unique and non-empty.")
             node_ids.add(node_id)
+            if not isinstance(record.get("text", "Node"), str):
+                raise ValueError(f"Flowchart node {node_id!r} has invalid text.")
+            if not isinstance(record.get("fill", "#203b5b"), str) or not isinstance(record.get("stroke", "#6f9bc8"), str):
+                raise ValueError(f"Flowchart node {node_id!r} has invalid colors.")
             try:
                 x, y = float(record.get("x", 0)), float(record.get("y", 0))
                 width, height = float(record.get("width", 172)), float(record.get("height", 76))
@@ -890,7 +894,7 @@ class FlowchartStudio(QWidget):
             if not isinstance(kind, str) or kind not in NODE_DEFAULTS:
                 raise ValueError(f"Unsupported flowchart shape type: {kind!r}.")
             normalized_nodes.append({
-                "id": node_id, "text": str(record.get("text", "Node")),
+                "id": node_id, "text": record.get("text", "Node") if isinstance(record.get("text", "Node"), str) else None,
                 "kind": kind, "x": x, "y": y,
                 "fill": str(record.get("fill", "#203b5b")),
                 "stroke": str(record.get("stroke", "#6f9bc8")),
@@ -901,8 +905,9 @@ class FlowchartStudio(QWidget):
         for record in connectors:
             if not isinstance(record, dict):
                 raise ValueError("Flowchart connector records must be objects.")
-            source, target = str(record.get("source")), str(record.get("target"))
-            if source not in node_ids or target not in node_ids or source == target:
+            source, target = record.get("source"), record.get("target")
+            if (not isinstance(source, str) or not isinstance(target, str)
+                    or source not in node_ids or target not in node_ids or source == target):
                 raise ValueError("Flowchart connector references an invalid node.")
             style = record.get("style", "elbow")
             port = record.get("source_port", "auto")
@@ -910,10 +915,12 @@ class FlowchartStudio(QWidget):
                 raise ValueError(f"Unsupported connector style: {style!r}.")
             if not isinstance(port, str) or port not in ("auto", "north", "east", "south", "west"):
                 raise ValueError(f"Unsupported connector source port: {port!r}.")
+            if not isinstance(record.get("label", ""), str) or not isinstance(record.get("stroke", "#91a9c6"), str):
+                raise ValueError("Flowchart connector label and color must be strings.")
             normalized_connectors.append({
                 "source": source, "target": target,
-                "label": str(record.get("label", "")), "style": style,
-                "stroke": str(record.get("stroke", "#91a9c6")),
+                "label": record.get("label", ""), "style": style,
+                "stroke": record.get("stroke", "#91a9c6"),
                 "source_port": port,
             })
         return normalized_nodes, normalized_connectors
