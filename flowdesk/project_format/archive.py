@@ -157,15 +157,21 @@ class ProjectArchive:
         target.parent.mkdir(parents=True, exist_ok=True)
         manifest = cls.new_project(name)
         if project_id:
-            manifest["project"]["id"] = project_id
+            try:
+                manifest["project"]["id"] = str(uuid.UUID(project_id))
+            except (ValueError, AttributeError, TypeError) as error:
+                raise ProjectFormatError("Project identity must be a valid UUID.") from error
         if created_utc:
+            if not isinstance(created_utc, str) or not created_utc.strip():
+                raise ProjectFormatError("Project creation time must be a non-empty timestamp.")
             manifest["project"]["created_utc"] = created_utc
         payloads: dict[str, bytes] = {}
         for studio, path in DOCUMENT_PATHS.items():
             value = documents.get(studio, {})
-            if not isinstance(value, (dict, list, str, int, float, bool)) and value is not None:
-                raise ProjectFormatError(f"Document {studio!r} is not JSON-compatible.")
-            payloads[path] = _json_bytes(value)
+            try:
+                payloads[path] = _json_bytes(value)
+            except (TypeError, ValueError) as error:
+                raise ProjectFormatError(f"Document {studio!r} is not JSON-compatible: {error}") from error
         for source in (assets or {}, extra_entries or {}):
             for raw_name, content in source.items():
                 name_checked = _safe_name(raw_name)
@@ -225,7 +231,9 @@ class ProjectArchive:
                         continue
                     if info.compress_type not in SUPPORTED_COMPRESSION:
                         raise ProjectFormatError(f"Unsupported compression method for {name}.")
-                    if info.file_size > ProjectLimits.MAX_ENTRY_BYTES:
+                    if info.flag_bits & 0x1:
+                    raise ProjectFormatError(f"Encrypted archive entries are not supported: {name}")
+                if info.file_size > ProjectLimits.MAX_ENTRY_BYTES:
                         raise ProjectFormatError(f"Archive entry is too large: {name}")
                     total += info.file_size
                     if total > ProjectLimits.MAX_TOTAL_UNCOMPRESSED_BYTES:
