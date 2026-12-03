@@ -607,15 +607,6 @@ class MindMapStudio(QWidget):
             "relations": [list(pair) for pair in self.relations],
         }
 
-    @staticmethod
-    def _validated_ancestor_chain(node_id, records):
-        depth = 0
-        parent_id = records[node_id].get("parent_id")
-        while parent_id is not None:
-            depth += 1
-            parent_id = records[parent_id].get("parent_id")
-        return range(depth)
-
     def _load_data(self, data):
         """Validate the complete graph before replacing the visible document."""
         if not isinstance(data, dict) or data.get("format") != "flowdesk-mindmap":
@@ -653,24 +644,20 @@ class MindMapStudio(QWidget):
             if parent_id is not None and parent_id not in validated:
                 raise ValueError(f"Node {node_id!r} references a missing parent.")
 
-        # Reject cycles before layout, ancestor lookup, or descendant traversal.
-        state = {}
-        def visit(node_id):
-            marker = state.get(node_id, 0)
-            if marker == 1:
-                raise ValueError("Mind-map hierarchy contains a cycle.")
-            if marker == 2:
-                return
-            state[node_id] = 1
-            parent_id = validated[node_id].get("parent_id")
-            if parent_id is not None:
-                visit(parent_id)
-            state[node_id] = 2
-
+        # Walk parent chains iteratively to reject cycles and excessive depth
+        # without relying on Python's recursion limit for untrusted documents.
         for node_id in validated:
-            visit(node_id)
-        if max((len(self._validated_ancestor_chain(node_id, validated)) for node_id in validated), default=0) > 200:
-            raise ValueError("Mind-map hierarchy exceeds the supported depth of 200 levels.")
+            seen = set()
+            current = node_id
+            depth = 0
+            while current is not None:
+                if current in seen:
+                    raise ValueError("Mind-map hierarchy contains a cycle.")
+                seen.add(current)
+                depth += 1
+                if depth > 201:
+                    raise ValueError("Mind-map hierarchy exceeds the supported depth of 200 levels.")
+                current = validated[current].get("parent_id")
 
         relations = data.get("relations", [])
         if not isinstance(relations, list):
