@@ -488,6 +488,8 @@ class MainWindow(QMainWindow):
         self.mode_button.setChecked(advanced)
         self.mode_button.setText("Advanced Mode" if advanced else "Standard Mode")
         self.mode_button.blockSignals(blocked)
+        for studio in (self.flowchart, self.mindmap, self.notes, self.pseudocode):
+            studio.set_advanced_mode(advanced)
 
     def _set_advanced_mode(self, enabled):
         self.settings.set("mode", "advanced" if enabled else "standard")

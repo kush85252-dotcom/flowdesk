@@ -3,6 +3,7 @@ import json, re, uuid
 from pathlib import Path
 from PySide6.QtCore import Qt, QRegularExpression, QUrl
 from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat
+from flowdesk.studios.advanced_tools import create_advanced_panel
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QTextEdit,QPlainTextEdit,QToolBar,QMessageBox,QFileDialog,QTabWidget,QPushButton,QListWidget,QSplitter,QFormLayout,QInputDialog,QComboBox)
 
 def btn(text, slot, primary=False):
@@ -23,6 +24,10 @@ class StoreEditor(QWidget):
         self.root=root
         self.status=QLabel("Saved on this device")
         self.status.setObjectName("Muted")
+    def set_advanced_mode(self, enabled):
+        if hasattr(self, 'advanced_panel'):
+            self.advanced_panel.setVisible(bool(enabled))
+
     def save_data(self, data):
         rid=self.resource_id or str(uuid.uuid4()); title=self.title.text().strip() or "Untitled"
         with self.db.connect() as c:
@@ -52,6 +57,8 @@ class NotesEditor(StoreEditor):
         self.editor.setPlaceholderText("Start writing…\n\nCapture an idea, make a plan, or collect your thoughts.")
         self.editor.setAcceptRichText(True)
         self.root.addWidget(self.editor,1)
+        self.advanced_panel=create_advanced_panel('notes',self)
+        self.root.addWidget(self.advanced_panel)
         row=QHBoxLayout(); row.addWidget(self.status); row.addStretch(); row.addWidget(btn("New",self.new)); row.addWidget(btn("Save note",self.save,True)); self.root.addLayout(row)
         data=self.latest()
         if data: self.editor.setHtml(data)
@@ -123,6 +130,8 @@ class PseudocodeEditor(StoreEditor):
         self.editor.setTabStopDistance(self.editor.fontMetrics().horizontalAdvance("    "))
         self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         self.root.addWidget(self.editor,1)
+        self.advanced_panel=create_advanced_panel('pseudocode',self)
+        self.root.addWidget(self.advanced_panel)
         row=QHBoxLayout(); row.addWidget(self.status); row.addStretch(); row.addWidget(btn("Load latest",self.load)); row.addWidget(btn("Save draft",self.save,True)); self.root.addLayout(row)
         data=self.latest()
         if data: self.editor.setPlainText(data)

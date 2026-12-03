@@ -61,3 +61,14 @@ This project is currently in early development. Entries under **Unreleased** des
 - Draggable connector waypoints and manual rerouting.
 - Completion of Notes Studio, Research Center, Pseudocode Studio, and Code & Text Editor.
 - Full V1 testing, packaging, and release preparation.
+
+
+## Unreleased
+
+### Added
+- Added a global Advanced Mode panel to Flowchart, Mind Map, Notes, and Pseudocode Studios.
+- Added Flowchart quick actions for duplication, canvas fitting, grid control, and live selection count.
+- Added Mind Map navigation, branch expansion/collapse, rearrangement, and fit-canvas actions.
+- Added live word/character statistics, in-note search, and Markdown export to Notes Studio.
+- Added configurable indentation, whitespace normalization, and offline block-structure checks to Pseudocode Studio.
+- Connected every Studio's advanced panel to the global JSON-backed Advanced Mode setting.

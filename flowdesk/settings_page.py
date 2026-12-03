@@ -71,8 +71,8 @@ class SettingsPage(QWidget):
         self.mode_check.toggled.connect(self._set_advanced_mode)
         layout.addWidget(self.mode_check)
         note = QLabel(
-            "Advanced Mode is a global preference. It will reveal additional "
-            "controls as each Studio's advanced toolset is implemented."
+            "Advanced Mode reveals dedicated advanced tool panels in Flowchart, "
+            "Mind Map, Notes, and Pseudocode Studios."
         )
         note.setObjectName("SettingsHint")
         note.setWordWrap(True)
