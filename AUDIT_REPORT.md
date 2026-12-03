@@ -2,18 +2,18 @@
 
 **Audit branch:** `audit/pre-v1-quality-pass`  
 **Base:** `main` at `b83abf152ebc358e0aa9cafe42d478464b165e0a`  
-**Scope:** All 26 tracked paths in the repository tree, with focused review of application entry points, persistence, settings, the four active Studios, native project format, tests, and project documentation.
+**Scope:** Repository inventory of all 24 tracked files, with detailed static review focused on application entry points, persistence, settings, the four active Studios, native project format, tests, and project documentation. This was not a line-by-line verification of every statement in every file.
 
 ## Summary
 
-This pass addresses several reliability and malformed-input issues found during static code review. It does not certify Flowdesk as V1-ready. The complete GUI still needs to be exercised on Windows, and the automated tests must be run in a clean environment before merging.
+This pass addresses several reliability and malformed-input issues found during static code review. A second diff review also caught and corrected an indentation error and a duplicate unreachable validation statement in the archive reader before this report was finalized. It does not certify Flowdesk as V1-ready. The complete GUI still needs to be exercised on Windows, and the automated tests must be run in a clean environment before merging.
 
 ## Changes in this branch
 
 ### Fixed
 
 - **SQLite lifecycle:** `Database.connect()` is now a context manager that commits successful work, rolls back failed work, and always closes the connection.
-- **Native project archive validation:** validates semantic version syntax and reader compatibility, project UUID and timestamps, complete Studio document indexes, required/optional feature declarations, checksum syntax, encrypted entries, and exact correspondence between archive entries and the manifest checksum index.
+- **Native project archive validation:** validates bounded semantic version syntax and reader compatibility, project UUID and timestamps, complete Studio document indexes, required/optional feature declarations, checksum syntax, encrypted entries, and exact correspondence between archive entries and the manifest checksum index. Corrupt compressed payload errors are normalized to `ProjectFormatError`.
 - **Native project writing:** converts invalid JSON document values into a clear `ProjectFormatError`, validates caller-supplied project IDs and project names, and keeps temporary-file cleanup behavior.
 - **Mind Map imports:** validates node IDs, parent references, positions, text, collapsed flags, relationships, layout values, cycles, and graph depth before replacing the visible map. Imported graphs are bounded to 1,000 nodes and 200 hierarchy levels.
 - **Flowchart imports:** validates node geometry, IDs, shape types, connector endpoints, connector styles, and port values before replacing the visible canvas. Malformed files no longer clear the existing diagram before validation fails.
@@ -39,7 +39,7 @@ These are not silently represented as fixed:
 
 ## Verification status
 
-- Source-level review: completed for the tracked repository tree.
+- Repository inventory: all 24 tracked files identified.\n- Detailed source review: focused review completed for the areas listed above; not an exhaustive line-by-line audit of every file.
 - Automated tests added: yes.
 - Automated tests executed: **not verified in this audit environment**.
 - Windows GUI smoke test: **not run**.

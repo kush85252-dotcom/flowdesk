@@ -13,6 +13,7 @@ import tempfile
 import uuid
 import zipfile
 import re
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
@@ -77,7 +78,7 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     if not isinstance(fmt, dict) or fmt.get("id") != FORMAT_ID:
         raise ProjectFormatError("This is not a Flowdesk project.")
     version = fmt.get("version")
-    if not isinstance(version, str) or not re.fullmatch(r"1\.\d+\.\d+", version):
+    if not isinstance(version, str) or not re.fullmatch(r"1\.\d{1,4}\.\d{1,4}", version):
         raise ProjectFormatError(f"Unsupported Flowdesk format version: {version!r}")
     if tuple(map(int, version.split("."))) > tuple(map(int, FORMAT_VERSION.split("."))):
         raise ProjectFormatError(f"Project format version {version} is newer than this reader.")
@@ -255,8 +256,8 @@ class ProjectArchive:
                     if info.compress_type not in SUPPORTED_COMPRESSION:
                         raise ProjectFormatError(f"Unsupported compression method for {name}.")
                     if info.flag_bits & 0x1:
-                    raise ProjectFormatError(f"Encrypted archive entries are not supported: {name}")
-                if info.file_size > ProjectLimits.MAX_ENTRY_BYTES:
+                        raise ProjectFormatError(f"Encrypted archive entries are not supported: {name}")
+                    if info.file_size > ProjectLimits.MAX_ENTRY_BYTES:
                         raise ProjectFormatError(f"Archive entry is too large: {name}")
                     total += info.file_size
                     if total > ProjectLimits.MAX_TOTAL_UNCOMPRESSED_BYTES:
@@ -305,5 +306,5 @@ class ProjectArchive:
                 return {"manifest": manifest, "entries": entries}
         except ProjectFormatError:
             raise
-        except (OSError, zipfile.BadZipFile, KeyError, RuntimeError) as error:
+        except (OSError, zipfile.BadZipFile, KeyError, RuntimeError, EOFError, zlib.error) as error:
             raise ProjectFormatError(f"Could not read project: {error}") from error
