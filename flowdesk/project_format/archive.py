@@ -125,6 +125,8 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     checksums = manifest.get("checksums", {})
     if not isinstance(checksums, dict):
         raise ProjectFormatError("Manifest checksums must be an object.")
+    if MANIFEST_PATH in checksums:
+        raise ProjectFormatError("The manifest cannot checksum itself.")
     for name, digest in checksums.items():
         _safe_name(name)
         if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
