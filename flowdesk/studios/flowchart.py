@@ -536,9 +536,6 @@ class FlowchartStudio(QWidget):
         toolbar.addWidget(self._button("Save", self.save_file, True))
         toolbar.addWidget(self._button("Export PNG", self.export_png))
         root.addLayout(toolbar)
-        self.advanced_panel = create_advanced_panel('flowchart', self)
-        root.addWidget(self.advanced_panel)
-
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
         left = self._panel("SHAPES")
@@ -579,6 +576,8 @@ class FlowchartStudio(QWidget):
         self.canvas_hint = self._label("HOVER A SHAPE  •  DRAG A BLUE ARROW TO CONNECT  •  DRAG BODY TO MOVE", "Muted")
         center_layout.addWidget(self.canvas_hint)
         self.scene = FlowScene()
+        self.advanced_panel = create_advanced_panel('flowchart', self)
+        root.insertWidget(1, self.advanced_panel)
         self.view = FlowView(self.scene)
         self.scene.node_selected.connect(self.inspect_item)
         self.scene.edit_committed.connect(self._record_history)
