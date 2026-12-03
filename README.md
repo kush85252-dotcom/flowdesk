@@ -8,7 +8,7 @@ Flowdesk is a modular, local-first Windows desktop workspace for visual thinking
 
 **Early development · Version 0.3.0 · Not yet a V1 release**
 
-Flowdesk is under active development. The application shell and the first major Flowchart Studio workflows are in place. The project is not production-ready yet, and the other studios are still being built.
+Flowdesk is under active development. The application shell and the first usable editing workflows in all four Studios are in place. The project is not production-ready yet; each Studio is still being expanded and tested toward the complete V1 specification.
 
 The goal is to reach a thoroughly tested, polished V1 before making the project's first public release.
 

@@ -460,7 +460,7 @@ class MindMapStudio(QWidget):
         def arrange(node, depth):
             children = [
                 child for child in self.nodes.values()
-                if child.parent_id == node.node_id and node.node_id not in self._collapsed_ancestors(child)
+                if child.parent_id == node.node_id and not self._collapsed_ancestors(child)
             ]
             child_positions = [arrange(child, depth + 1) for child in children] if children else []
             if child_positions:
