@@ -10,7 +10,7 @@ Flowdesk is a local-first Windows desktop workspace for visual thinking, plannin
 
 Flowdesk is being developed toward its first complete V1 release. The current application includes four Studios, shared settings, Standard and Advanced modes, and the foundation of its native project format.
 
-V1 is not released yet. The main remaining work is to complete and verify the end-to-end project workflow, finish the necessary Studio polish, and validate the application through broader testing and packaging.
+V1 is pre released yet. The main remaining work is to complete and verify the end-to-end project workflow, finish the necessary Studio polish, and validate the application through broader testing and packaging.
 
 The goal is a dependable offline-first workspace. Features described below are limited to functionality currently implemented; planned work is identified separately.
 
