@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ternelstudios.com/schemas/flowdesk/manifest-1.0.0.schema.json",
+  "title": "Flowdesk Project Manifest",
+  "type": "object",
+  "required": ["format", "project", "documents", "features", "checksums"],
+  "properties": {
+    "format": {
+      "type": "object",
+      "required": ["id", "version", "min_reader_version"],
+      "properties": {
+        "id": {"const": "com.ternelstudios.flowdesk"},
+        "version": {"type": "string", "pattern": "^1\\."},
+        "min_reader_version": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "project": {
+      "type": "object",
+      "required": ["id", "name", "created_utc", "modified_utc"],
+      "properties": {
+        "id": {"type": "string", "format": "uuid"},
+        "name": {"type": "string"},
+        "created_utc": {"type": "string", "format": "date-time"},
+        "modified_utc": {"type": "string", "format": "date-time"}
+      },
+      "additionalProperties": true
+    },
+    "documents": {
+      "type": "object",
+      "required": ["flowchart", "mindmap", "notes", "pseudocode"],
+      "properties": {
+        "flowchart": {"const": "workspace/flowchart.json"},
+        "mindmap": {"const": "workspace/mindmap.json"},
+        "notes": {"const": "workspace/notes.json"},
+        "pseudocode": {"const": "workspace/pseudocode.json"}
+      },
+      "additionalProperties": false
+    },
+    "features": {
+      "type": "object",
+      "required": ["required", "optional"],
+      "properties": {
+        "required": {"type": "array", "items": {"type": "string"}},
+        "optional": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    },
+    "checksums": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+    }
+  },
+  "additionalProperties": true
+}
