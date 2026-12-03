@@ -77,7 +77,7 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     if not isinstance(fmt, dict) or fmt.get("id") != FORMAT_ID:
         raise ProjectFormatError("This is not a Flowdesk project.")
     version = fmt.get("version")
-    if not isinstance(version, str) or not re.fullmatch(r"1\\.\\d+\\.\\d+", version):
+    if not isinstance(version, str) or not re.fullmatch(r"1\.\d+\.\d+", version):
         raise ProjectFormatError(f"Unsupported Flowdesk format version: {version!r}")
     if not isinstance(project, dict) or not isinstance(project.get("id"), str):
         raise ProjectFormatError("Project identity is missing or invalid.")
@@ -90,7 +90,7 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     if not isinstance(documents, dict):
         raise ProjectFormatError("Project document index is missing.")
     minimum_reader = fmt.get("min_reader_version")
-    if not isinstance(minimum_reader, str) or not re.fullmatch(r"1\\.\\d+\\.\\d+", minimum_reader):
+    if not isinstance(minimum_reader, str) or not re.fullmatch(r"1\.\d+\.\d+", minimum_reader):
         raise ProjectFormatError("This project requires an unsupported Flowdesk reader version.")
     features = manifest.get("features", {})
     if not isinstance(features, dict):
