@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QBrush, QFont, QImage, QPainter, QPainterPath, QPen
+from flowdesk.studios.advanced_tools import create_advanced_panel
+
 from PySide6.QtWidgets import (
     QColorDialog, QFileDialog, QFrame, QGraphicsObject, QGraphicsPathItem,
     QGraphicsScene, QGraphicsView, QHBoxLayout, QLabel, QLineEdit, QListWidget,
@@ -210,6 +212,8 @@ class MindMapStudio(QWidget):
         view_toolbar.addWidget(self._button("Save map", self.save_document, True))
         root.addLayout(edit_toolbar)
         root.addLayout(view_toolbar)
+        self.advanced_panel = create_advanced_panel('mindmap', self)
+        root.addWidget(self.advanced_panel)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
@@ -285,6 +289,9 @@ class MindMapStudio(QWidget):
         self._node_color = "#1d3554"
         self.new_document(initial=True)
         self.refresh_documents()
+
+    def set_advanced_mode(self, enabled):
+        self.advanced_panel.setVisible(bool(enabled))
 
     def _label(self, text, object_name=None):
         label = QLabel(text)
