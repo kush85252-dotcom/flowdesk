@@ -2,7 +2,7 @@
 
 **Audit branch:** `audit/pre-v1-quality-pass`  
 **Base:** `main` at `b83abf152ebc358e0aa9cafe42d478464b165e0a`  
-**Scope:** All 24 tracked files in the repository tree, with focused review of application entry points, persistence, settings, the four active Studios, native project format, tests, and project documentation.
+**Scope:** Repository inventory of all 24 tracked files, with detailed static review focused on application entry points, persistence, settings, the four active Studios, native project format, tests, and project documentation. This was not a line-by-line verification of every statement in every file.
 
 ## Summary
 
@@ -39,7 +39,7 @@ These are not silently represented as fixed:
 
 ## Verification status
 
-- Source-level review: completed for the tracked repository tree.
+- Repository inventory: all 24 tracked files identified.\n- Detailed source review: focused review completed for the areas listed above; not an exhaustive line-by-line audit of every file.
 - Automated tests added: yes.
 - Automated tests executed: **not verified in this audit environment**.
 - Windows GUI smoke test: **not run**.
