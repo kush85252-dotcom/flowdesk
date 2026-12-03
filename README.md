@@ -57,16 +57,16 @@ python main.py
 
 Flowdesk is organized around four Studios. All four are now reachable from the main application navigation.
 
-- **Flowchart Studio:** searchable flowchart symbols, drag-to-connect connectors, multiple connector styles, formatting, undo/redo, file save/open, and PNG export.
-- **Mind Map Studio:** create root ideas, child and sibling branches, cross-links between selected nodes, edit node details and colors, collapse branches, switch between horizontal and vertical tree layouts, search nodes, undo/redo, local database saving, and PNG export.
-- **Notes Studio:** rich-text editing with bold, italic, underline, headings and bullet lists, plus local saving and note creation.
-- **Pseudocode Studio:** structured pseudocode drafting with algorithm, conditional, loop and function templates, plus local saving.
+- **Flowchart Studio:** searchable flowchart symbols, drag-to-connect connectors, multiple connector styles, formatting, undo/redo, file save/open, and PNG export. Advanced Mode adds quick actions for duplicating the selection, fitting the canvas, toggling the grid, and viewing the current selection count.
+- **Mind Map Studio:** create root ideas, child and sibling branches, cross-links between selected nodes, edit node details and colors, collapse branches, switch between horizontal and vertical tree layouts, search nodes, undo/redo, local database saving, and PNG export. Advanced Mode adds find, expand-all, collapse-selected, rearrange, and fit-canvas actions.
+- **Notes Studio:** rich-text editing with bold, italic, underline, headings and bullet lists, plus local saving and note creation. Advanced Mode adds live word/character counts, find-in-note, and Markdown export.
+- **Pseudocode Studio:** structured pseudocode drafting with algorithm, conditional, loop and function templates, plus local saving. Advanced Mode adds indentation-width selection, whitespace normalization, and offline checks for matching control-block markers.
 
-The Studios are in active development. Their current capabilities are real and usable, but this milestone is not the completed V1 feature set. Advanced V1 work such as richer document libraries, expanded formatting, interpreter/debugger support, advanced diagram routing, and broader export options remains planned.
+The Studios are in active development. Their current capabilities are real and usable, but this milestone is not the completed V1 feature set. Advanced Mode is a global preference that reveals the advanced tool panel in all four active Studios. It can be switched from the main application mode control or Settings. The pseudocode block checker is a lightweight structural check, not a full language parser or code executor. Further work such as richer document libraries, expanded formatting, interpreter/debugger support, advanced diagram routing, and broader export options remains planned.
 
 ## Settings
 
-Flowdesk stores user preferences in a versioned JSON file under the operating system application configuration directory. Settings are kept separate from project content. The Settings page currently supports global Standard/Advanced mode, startup Studio selection, last-session restoration, and window-size persistence. Advanced Studio controls are being added incrementally; the mode switch is the global foundation, not a claim that every planned advanced tool is already implemented.
+Flowdesk stores user preferences in a versioned JSON file under the operating system application configuration directory. Settings are kept separate from project content. The Settings page currently supports global Standard/Advanced mode, startup Studio selection, last-session restoration, and window-size persistence. The global mode setting is synchronized with the advanced tool panels in Flowchart, Mind Map, Notes, and Pseudocode Studios.
 
 ## Architecture
 
