@@ -12,6 +12,7 @@ import os
 import tempfile
 import uuid
 import zipfile
+import re
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
@@ -76,16 +77,20 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     if not isinstance(fmt, dict) or fmt.get("id") != FORMAT_ID:
         raise ProjectFormatError("This is not a Flowdesk project.")
     version = fmt.get("version")
-    if not isinstance(version, str) or not version.startswith("1."):
+    if not isinstance(version, str) or not re.fullmatch(r"1\\.\\d+\\.\\d+", version):
         raise ProjectFormatError(f"Unsupported Flowdesk format version: {version!r}")
     if not isinstance(project, dict) or not isinstance(project.get("id"), str):
         raise ProjectFormatError("Project identity is missing or invalid.")
+    try:
+        uuid.UUID(project["id"])
+    except (ValueError, AttributeError, TypeError) as error:
+        raise ProjectFormatError("Project identity must be a valid UUID.") from error
     if not isinstance(project.get("name"), str):
         raise ProjectFormatError("Project name is missing or invalid.")
     if not isinstance(documents, dict):
         raise ProjectFormatError("Project document index is missing.")
     minimum_reader = fmt.get("min_reader_version")
-    if not isinstance(minimum_reader, str) or not minimum_reader.startswith("1."):
+    if not isinstance(minimum_reader, str) or not re.fullmatch(r"1\\.\\d+\\.\\d+", minimum_reader):
         raise ProjectFormatError("This project requires an unsupported Flowdesk reader version.")
     features = manifest.get("features", {})
     if not isinstance(features, dict):
@@ -103,7 +108,7 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
         raise ProjectFormatError("Manifest checksums must be an object.")
     for name, digest in checksums.items():
         _safe_name(name)
-        if not isinstance(digest, str) or len(digest) != 64:
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise ProjectFormatError(f"Invalid SHA-256 checksum for {name!r}.")
     return manifest
 
@@ -188,7 +193,7 @@ class ProjectArchive:
             cls.read(temp_path)
             os.replace(temp_path, target)
             temp_path = None
-        except (OSError, zipfile.BadZipFile) as error:
+        except (OSError, zipfile.BadZipFile, TypeError, ValueError) as error:
             raise ProjectFormatError(f"Could not write project: {error}") from error
         finally:
             if temp_path is not None:
@@ -231,6 +236,8 @@ class ProjectArchive:
                         raise ProjectFormatError(f"Symbolic links are not allowed: {name}")
                 if MANIFEST_PATH not in seen:
                     raise ProjectFormatError("Project manifest is missing.")
+                if any(info.is_dir() for info in infos):
+                    raise ProjectFormatError("Directory entries are not allowed in Flowdesk projects.")
                 manifest_info = archive.getinfo(MANIFEST_PATH)
                 if manifest_info.file_size > ProjectLimits.MAX_MANIFEST_BYTES:
                     raise ProjectFormatError("Project manifest is too large.")
@@ -239,6 +246,13 @@ class ProjectArchive:
                 except (UnicodeDecodeError, json.JSONDecodeError) as error:
                     raise ProjectFormatError("Project manifest is not valid UTF-8 JSON.") from error
                 _validate_manifest(manifest)
+                expected_entries = set(manifest["checksums"]) | {MANIFEST_PATH}
+                if seen != expected_entries:
+                    unexpected = sorted(seen - expected_entries)
+                    missing = sorted(expected_entries - seen)
+                    raise ProjectFormatError(
+                        f"Archive entry index mismatch (unexpected={unexpected}, missing={missing})."
+                    )
                 entries: dict[str, bytes] = {}
                 for name in seen:
                     if name == MANIFEST_PATH:
