@@ -2,54 +2,89 @@
 
 **Think. Plan. Build.**
 
-Flowdesk is a modular, local-first Windows desktop workspace for visual thinking, planning, research, documentation, and development.
+Flowdesk is a local-first Windows desktop workspace for visual thinking, planning, documentation, and algorithm design. It brings four focused Studios into one PySide6 application.
 
 ## Project status
 
-**Early development · Version 0.3.0 · Not yet a V1 release**
+**V1 development · Target version: 1.0.0 · Pre-release**
 
-Flowdesk is under active development. The application shell and the first usable editing workflows in all four Studios are in place. The project is not production-ready yet; each Studio is still being expanded and tested toward the complete V1 specification.
+Flowdesk is being developed toward its first complete V1 release. The current application includes the four core Studios, shared settings, and Standard/Advanced workspace modes. V1 is not being declared released yet: the remaining work is focused on completing the project workflow, expanding the Studios where needed, and validating the complete application through testing and packaging.
 
-The goal is to reach a thoroughly tested, polished V1 before making the project's first public release.
+The V1 goal is a dependable offline-first desktop workspace, not a collection of unfinished feature previews. Each included Studio must have a coherent, usable editing workflow before the release is considered complete.
 
-## Flowchart Studio
+## The four Studios
 
-Flowchart Studio is the most developed workspace so far.
+### Flowchart Studio
 
-### Shapes and canvas
+Create and edit visual processes using a dedicated diagram canvas.
 
-- Searchable library of common flowchart symbols: start/end, process, decision, input/output, subprocess, document, database, manual input, preparation, delay, and connectors.
-- Add shapes to the canvas, move them, select them, resize them, duplicate them, and delete them.
+- Searchable library of common flowchart symbols, including start/end, process, decision, input/output, subprocess, document, database, manual input, preparation, delay, and connectors.
+- Add, move, select, resize, duplicate, and delete shapes.
 - Multi-selection support.
 - Optional canvas grid, zoom controls, mouse-wheel zoom, and fit-to-diagram.
-
-### Connecting shapes
-
-- Hover over a shape to reveal its four directional connection handles.
-- Drag a handle onto another shape to create a connector.
-- The target shape is highlighted while connecting.
+- Drag from directional connection handles to connect shapes.
 - Connectors attach to shape outlines and update when connected shapes move or resize.
-- A click-based Connect mode is also available as an alternative.
-- Choose elbow, straight, or curved connector routing.
-- Add labels to connectors, such as "Yes" and "No".
-
-### Editing and files
-
-- Format inspector for shape labels, shape types, fill colors, dimensions, and connector styles.
+- Click-based Connect mode.
+- Straight, elbow, and curved connector routing.
+- Connector labels, such as "Yes" and "No".
+- Format inspector for shape labels, types, fill colors, dimensions, and connector styles.
 - Undo and redo using diagram snapshots.
-- Save and reopen diagrams in the JSON-based `.fdflow` format or as JSON.
+- Save and reopen standalone diagrams in the JSON-based `.fdflow` format or as JSON.
 - Export diagrams as PNG images.
 
-**Still in development:** fixed connection-point editing, draggable connector waypoints, more advanced routing, and further editor polish.
+**Advanced Mode:** duplicate selection, fit canvas, toggle grid, and live selection count.
 
-## Native project format
+Further diagram-editor polish and more advanced routing remain part of V1 development.
 
-Flowdesk is introducing its native **Flowdesk File Format (FFX)** using the
-`.flowdesk` extension. The planned format is a ZIP-based project container
-with a JSON manifest, separate JSON documents for each Studio, and optional
-embedded assets.
+### Mind Map Studio
 
-### FFX 1.0 architecture
+Explore ideas as connected, structured maps.
+
+- Create root ideas, child branches, and sibling branches.
+- Add cross-links between selected nodes.
+- Edit node details and colors.
+- Collapse branches and switch between horizontal and vertical tree layouts.
+- Search nodes and rearrange the map.
+- Undo and redo.
+- Save documents to the local database.
+- Export maps as PNG images.
+
+**Advanced Mode:** find nodes, expand all branches, collapse selected branches, rearrange the map, and fit the canvas.
+
+### Notes Studio
+
+Write and format rich-text notes.
+
+- Create and save notes locally.
+- Format text with bold, italic, underline, headings, and bullet lists.
+- Use the editing toolbar for common formatting actions.
+
+**Advanced Mode:** live word and character counts, find within the current note, and export the note as Markdown.
+
+### Pseudocode Studio
+
+Draft structured algorithms with reusable templates.
+
+- Insert templates for algorithms, conditionals, loops, and functions.
+- Edit and save pseudocode locally.
+- Work in a dedicated plain-text editing area.
+
+**Advanced Mode:** choose a 2, 4, or 8-space tab width, normalize whitespace, and check matching control-block structure. The structure checker is a lightweight diagnostic, not a complete pseudocode parser or execution engine.
+
+## Standard and Advanced modes
+
+Flowdesk includes a global mode switch:
+
+- **Standard Mode** keeps the workspace focused on everyday editing.
+- **Advanced Mode** reveals additional tools in all four Studios.
+
+The Settings page currently includes global mode selection, default Studio selection, last-session restoration, workspace preferences, and reset-to-defaults. Settings are stored locally in a JSON file under the operating system's application configuration directory.
+
+## Native project format: `.flowdesk`
+
+Flowdesk's native project format is the **Flowdesk File Format (FFX)**. It is designed as a ZIP-based container with a JSON manifest, separate Studio documents, and optional embedded assets.
+
+A project is designed around this structure:
 
 ```text
 MyProject.flowdesk
@@ -63,56 +98,34 @@ MyProject.flowdesk
 └── extensions/
 ```
 
-The initial archive-engine foundation lives in `flowdesk/project_format/`.
-It includes ZIP reading and writing, manifest checks, SHA-256 integrity
-verification, archive path and size checks, and same-directory temporary-file
-replacement when saving. A JSON Schema for the manifest and focused archive
-tests are included.
+The archive-engine foundation in `flowdesk/project_format/` supports ZIP reading and writing, manifest validation, SHA-256 integrity checks, archive path and size checks, and temporary-file replacement during saves. A JSON Schema and focused archive tests are included.
 
-**Integration status:** the archive engine is a foundation, not yet the
-application's unified project workflow. Flowchart's existing `.fdflow`
-format and the Studios' existing local persistence remain unchanged. Main
-window commands for New Project, Open Project, Save and Save As, along with
-faithful Studio-data import/export and migration handling, are still to be
-implemented. Do not treat a `.flowdesk` file as a fully supported user-facing
-project format until that integration and runtime testing are complete.
+**Integration status:** the native archive foundation is in the codebase, and Flowchart has a project-document loading entry point. The complete user-facing New/Open/Save/Save As workflow and full data integration across all four Studios are still being completed. Until that work is finished and tested, treat `.flowdesk` as an in-development format rather than a fully released project workflow. Existing standalone `.fdflow` diagram files remain supported.
 
-The format is designed to remain local-first and backward-compatible. Unknown
-optional data should be preserved by future readers, while unsupported
-required features or incompatible major versions must be rejected safely.
+## V1 release goals
+
+V1 is intended to provide:
+
+1. Four usable, polished Studios: Flowchart, Mind Map, Notes, and Pseudocode.
+2. Consistent Standard and Advanced modes with functional tools.
+3. Reliable local persistence and a complete native `.flowdesk` project workflow.
+4. Clear document handling, export options, and safe recovery behavior.
+5. Tested settings, project compatibility, and error handling.
+6. A dependable Windows desktop launch and packaging experience.
+7. Documentation that accurately reflects implemented behavior.
+
+V1 does not aim to include cloud synchronization, real-time collaboration, user accounts, AI features, team management, or pseudocode execution.
 
 ## Run locally
 
-Requirements: Python 3.10+ and Windows (other desktop platforms may work, but Windows is the primary target).
+**Requirements:** Python 3.10+ and Windows. Windows is the primary target; other desktop platforms may work but are not currently the main release target.
 
 ```powershell
 py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install -r requirements.txt
 python main.py
 ```
-
-## Studios
-
-Flowdesk is organized around four Studios. All four are now reachable from the main application navigation.
-
-- **Flowchart Studio:** searchable flowchart symbols, drag-to-connect connectors, multiple connector styles, formatting, undo/redo, file save/open, and PNG export.
-- **Mind Map Studio:** create root ideas, child and sibling branches, cross-links between selected nodes, edit node details and colors, collapse branches, switch between horizontal and vertical tree layouts, search nodes, undo/redo, local database saving, and PNG export.
-- **Notes Studio:** rich-text editing with bold, italic, underline, headings and bullet lists, plus local saving and note creation.
-- **Pseudocode Studio:** structured pseudocode drafting with algorithm, conditional, loop and function templates, plus local saving.
-
-The Studios are in active development. Their current capabilities are real and usable, but this milestone is not the completed V1 feature set. Advanced V1 work such as richer document libraries, expanded formatting, interpreter/debugger support, advanced diagram routing, and broader export options remains planned.
-
-## Settings
-
-Flowdesk stores user preferences in a versioned JSON file under the operating system application configuration directory. Settings are kept separate from project content. The Settings page currently supports global Standard/Advanced mode, startup Studio selection, last-session restoration, and window-size persistence. Advanced Studio controls are being added incrementally; the mode switch is the global foundation, not a claim that every planned advanced tool is already implemented.
-
-## Architecture
-
-1. **Presentation:** PySide6 and Qt widgets.
-2. **Core services:** application logic, database operations, search, autosave, and recovery. These are being implemented incrementally.
-3. **Persistence:** SQLite and the local filesystem.
-4. **Diagram interchange:** versioned JSON-based `.fdflow` files; native workspace-container foundation in `.flowdesk`.
 
 ## Technology
 
@@ -120,30 +133,20 @@ Flowdesk stores user preferences in a versioned JSON file under the operating sy
 |---|---|
 | Language | Python |
 | Desktop GUI | PySide6 |
-| Database | SQLite |
-| Diagram format | JSON / .fdflow (existing) |
-| Project container | ZIP + JSON / .flowdesk (engine foundation) |
+| Local database | SQLite |
+| Settings | JSON |
+| Standalone diagram format | JSON / `.fdflow` |
+| Native project container | ZIP + JSON / `.flowdesk` |
 | Primary platform | Windows x64 |
 
 ## Design principles
 
-- **Local-first:** core functionality should work without cloud services.
-- **Modular:** each studio has a dedicated responsibility.
-- **User-controlled:** no silent external data imports or unwanted installations.
+- **Local-first:** core work stays on the device.
 - **Offline-friendly:** network access is not required for the core workspace.
-- **Extensible:** designed with future integrations and community extensions in mind.
-
-## Project roadmap
-
-Flowdesk is being developed toward a complete V1. Priorities include:
-
-1. Expand and polish the Flowchart Studio editing engine.
-2. Expand Mind Map Studio with advanced node properties, layouts, and navigation.
-3. Expand Notes Studio with notebook organization, tags, search, attachments, and revision history.
-4. Expand Pseudocode Studio with language validation, execution, and debugging.
-5. Strengthen shared project management, recovery, exports, testing, and Windows packaging.
-
-Features may change as development and testing continue. The README describes the current development state, not a promise that every planned feature is already available.
+- **Modular:** each Studio has a focused responsibility.
+- **User-controlled:** no silent external data imports or unwanted installations.
+- **Reliable:** project data and settings should be validated and saved safely.
+- **Honest documentation:** features are described as implemented only when they are actually available.
 
 ---
 
