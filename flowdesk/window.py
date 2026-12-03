@@ -139,6 +139,31 @@ QMessageBox, QMessageBox QLabel {
     background: #111e2e;
     color: #e7edf7;
 }
+/* QMessageBox and dialog action buttons need an explicit readable palette.
+   Without this, the platform style can pair a light button with inherited
+   light text, making the standard OK/Cancel labels nearly invisible. */
+QMessageBox QPushButton, QDialogButtonBox QPushButton {
+    background: #263b55;
+    color: #f4f7ff;
+    border: 1px solid #496789;
+    border-radius: 7px;
+    padding: 7px 18px;
+    font-weight: 650;
+}
+QMessageBox QPushButton:hover, QDialogButtonBox QPushButton:hover {
+    background: #345477;
+    color: #ffffff;
+    border-color: #6b96c5;
+}
+QMessageBox QPushButton:pressed, QDialogButtonBox QPushButton:pressed {
+    background: #1b2d43;
+    color: #ffffff;
+}
+QMessageBox QPushButton:disabled, QDialogButtonBox QPushButton:disabled {
+    background: #202c3b;
+    color: #9aabc2;
+    border-color: #35465b;
+}
 QDialog, QDialog QWidget {
     color: #e7edf7;
 }
