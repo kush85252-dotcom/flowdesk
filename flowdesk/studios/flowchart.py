@@ -7,6 +7,8 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QColor, QBrush, QFont, QImage, QPainter, QPainterPath, QPen, QPolygonF,
 )
+from flowdesk.studios.advanced_tools import create_advanced_panel
+
 from PySide6.QtWidgets import (
     QComboBox, QDoubleSpinBox, QFileDialog, QFrame, QGraphicsItem,
     QGraphicsPathItem, QGraphicsScene, QGraphicsView, QHBoxLayout,
@@ -481,6 +483,9 @@ class FlowchartStudio(QWidget):
         self.scene.clearSelection()
         self.view.centerOn(0, 40)
 
+    def set_advanced_mode(self, enabled):
+        self.advanced_panel.setVisible(bool(enabled))
+
     def _button(self, text, callback, primary=False):
         b = QPushButton(text)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -531,6 +536,8 @@ class FlowchartStudio(QWidget):
         toolbar.addWidget(self._button("Save", self.save_file, True))
         toolbar.addWidget(self._button("Export PNG", self.export_png))
         root.addLayout(toolbar)
+        self.advanced_panel = create_advanced_panel('flowchart', self)
+        root.addWidget(self.advanced_panel)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
