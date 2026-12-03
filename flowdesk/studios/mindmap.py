@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import uuid
 from pathlib import Path
 
@@ -607,31 +608,99 @@ class MindMapStudio(QWidget):
         }
 
     def _load_data(self, data):
-        if data.get("format") != "flowdesk-mindmap" or not isinstance(data.get("nodes"), list):
+        """Validate the complete graph before replacing the visible document."""
+        if not isinstance(data, dict) or data.get("format") != "flowdesk-mindmap":
             raise ValueError("This file is not a supported Flowdesk mind map.")
+        records = data.get("nodes")
+        if not isinstance(records, list):
+            raise ValueError("Mind-map nodes must be a list.")
+
+        validated = {}
+        for record in records:
+            if not isinstance(record, dict):
+                raise ValueError("Mind-map node records must be objects.")
+            node_id = record.get("id")
+            if not isinstance(node_id, str) or not node_id.strip() or node_id in validated:
+                raise ValueError("Mind-map node IDs must be unique, non-empty strings.")
+            parent_id = record.get("parent_id")
+            if parent_id is not None and (not isinstance(parent_id, str) or parent_id == node_id):
+                raise ValueError(f"Invalid parent reference for node {node_id!r}.")
+            try:
+                x, y = float(record.get("x", 0)), float(record.get("y", 0))
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"Invalid position for node {node_id!r}.") from error
+            if not math.isfinite(x) or not math.isfinite(y):
+                raise ValueError(f"Non-finite position for node {node_id!r}.")
+            if not isinstance(record.get("text", "Idea"), str) or not isinstance(record.get("details", ""), str):
+                raise ValueError(f"Invalid text fields for node {node_id!r}.")
+            if not isinstance(record.get("collapsed", False), bool):
+                raise ValueError(f"Invalid collapsed state for node {node_id!r}.")
+            validated[node_id] = dict(record, x=x, y=y)
+
+        for node_id, record in validated.items():
+            parent_id = record.get("parent_id")
+            if parent_id is not None and parent_id not in validated:
+                raise ValueError(f"Node {node_id!r} references a missing parent.")
+
+        # Reject cycles before layout, ancestor lookup, or descendant traversal.
+        state = {}
+        def visit(node_id):
+            marker = state.get(node_id, 0)
+            if marker == 1:
+                raise ValueError("Mind-map hierarchy contains a cycle.")
+            if marker == 2:
+                return
+            state[node_id] = 1
+            parent_id = validated[node_id].get("parent_id")
+            if parent_id is not None:
+                visit(parent_id)
+            state[node_id] = 2
+
+        for node_id in validated:
+            visit(node_id)
+
+        relations = data.get("relations", [])
+        if not isinstance(relations, list):
+            raise ValueError("Mind-map relationships must be a list.")
+        checked_relations = []
+        seen_relations = set()
+        for pair in relations:
+            if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                raise ValueError("Each mind-map relationship must contain two node IDs.")
+            source_id, target_id = pair
+            if source_id not in validated or target_id not in validated or source_id == target_id:
+                raise ValueError("Mind-map relationship references an invalid node.")
+            key = frozenset((source_id, target_id))
+            if key not in seen_relations:
+                checked_relations.append((source_id, target_id))
+                seen_relations.add(key)
+
+        try:
+            layout = int(data.get("layout", 0))
+        except (TypeError, ValueError) as error:
+            raise ValueError("Mind-map layout must be 0 or 1.") from error
+        if layout not in (0, 1):
+            raise ValueError("Mind-map layout must be 0 or 1.")
+
         self._restoring = True
-        self.scene.clear()
-        self.nodes.clear()
-        self.relations = []
-        self._edge_items.clear()
-        for record in data["nodes"]:
-            if not isinstance(record, dict) or "id" not in record:
-                continue
-            self._add_node(record)
-        self.relations = [
-            (str(pair[0]), str(pair[1]))
-            for pair in data.get("relations", [])
-            if isinstance(pair, (list, tuple)) and len(pair) == 2
-        ]
-        self.layout_combo.blockSignals(True)
-        self.layout_combo.setCurrentIndex(int(data.get("layout", 0)) % 2)
-        self.layout_combo.blockSignals(False)
-        self._rebuild_edges()
-        self.apply_visibility()
-        self.scene.clearSelection()
-        self._restoring = False
-        if not self.nodes:
-            self._add_node(self._new_node_record("Central idea"))
+        try:
+            self.scene.clear()
+            self.nodes.clear()
+            self.relations = []
+            self._edge_items.clear()
+            for record in validated.values():
+                self._add_node(record)
+            self.relations = checked_relations
+            self.layout_combo.blockSignals(True)
+            self.layout_combo.setCurrentIndex(layout)
+            self.layout_combo.blockSignals(False)
+            self._rebuild_edges()
+            self.apply_visibility()
+            self.scene.clearSelection()
+            if not self.nodes:
+                self._add_node(self._new_node_record("Central idea"))
+        finally:
+            self._restoring = False
 
     def _record_history(self):
         snapshot = self._serialize()
