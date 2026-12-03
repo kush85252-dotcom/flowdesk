@@ -1,0 +1,139 @@
+"""Persistent, versioned JSON settings for Flowdesk."""
+from __future__ import annotations
+
+import copy
+import json
+import shutil
+from pathlib import Path
+
+from PySide6.QtCore import QObject, QIODevice, QSaveFile, QStandardPaths, Signal
+
+
+DEFAULTS = {
+    "schema_version": 1,
+    "mode": "standard",
+    "general": {
+        "restore_last_session": True,
+        "default_studio": "overview"
+    },
+    "workspace": {
+        "last_page": "overview",
+        "window_width": 1440,
+        "window_height": 900
+    }
+}
+
+VALID_PAGES = {
+    "overview", "flowchart", "mindmap", "notes", "pseudocode", "settings"
+}
+
+
+class SettingsManager(QObject):
+    """Loads, validates and atomically saves user preferences as JSON."""
+
+    settings_changed = Signal(str, object)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        config_root = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.AppConfigLocation
+        )
+        self.directory = Path(config_root) if config_root else Path.home() / ".flowdesk"
+        self.path = self.directory / "settings.json"
+        self._data = copy.deepcopy(DEFAULTS)
+        self.load()
+
+    def load(self):
+        self.directory.mkdir(parents=True, exist_ok=True)
+        if not self.path.exists():
+            self.save()
+            return
+
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict):
+                raise ValueError("Settings root must be a JSON object.")
+            self._data = self._validated_merge(raw)
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+            self._preserve_corrupt_file()
+            self._data = copy.deepcopy(DEFAULTS)
+            self.save()
+
+    def _preserve_corrupt_file(self):
+        if not self.path.exists():
+            return
+        backup = self.path.with_name("settings.corrupt.json")
+        counter = 1
+        while backup.exists():
+            backup = self.path.with_name(f"settings.corrupt.{counter}.json")
+            counter += 1
+        try:
+            shutil.copy2(self.path, backup)
+        except OSError:
+            pass
+
+    def _validated_merge(self, raw):
+        merged = copy.deepcopy(DEFAULTS)
+
+        def merge(target, incoming):
+            for key, default in target.items():
+                if key not in incoming:
+                    continue
+                value = incoming[key]
+                if isinstance(default, dict):
+                    if isinstance(value, dict):
+                        merge(default, value)
+                elif isinstance(value, type(default)):
+                    target[key] = value
+
+        merge(merged, raw)
+        if merged["schema_version"] != DEFAULTS["schema_version"]:
+            merged = copy.deepcopy(DEFAULTS)
+        if merged["mode"] not in ("standard", "advanced"):
+            merged["mode"] = "standard"
+        if merged["general"]["default_studio"] not in VALID_PAGES:
+            merged["general"]["default_studio"] = "overview"
+        if merged["workspace"]["last_page"] not in VALID_PAGES:
+            merged["workspace"]["last_page"] = "overview"
+        merged["workspace"]["window_width"] = max(
+            1080, min(2400, int(merged["workspace"]["window_width"]))
+        )
+        merged["workspace"]["window_height"] = max(
+            700, min(1800, int(merged["workspace"]["window_height"]))
+        )
+        return merged
+
+    def get(self, key, default=None):
+        value = self._data
+        for part in key.split("."):
+            if not isinstance(value, dict) or part not in value:
+                return default
+            value = value[part]
+        return value
+
+    def set(self, key, value):
+        parts = key.split(".")
+        target = self._data
+        for part in parts[:-1]:
+            target = target.setdefault(part, {})
+        if target.get(parts[-1]) == value:
+            return
+        target[parts[-1]] = value
+        self.save()
+        self.settings_changed.emit(key, value)
+
+    def reset(self):
+        self._data = copy.deepcopy(DEFAULTS)
+        self.save()
+        self.settings_changed.emit("*", None)
+
+    def save(self):
+        self.directory.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(self._data, indent=2, ensure_ascii=False).encode("utf-8")
+        file = QSaveFile(str(self.path))
+        if not file.open(QIODevice.OpenModeFlag.WriteOnly):
+            return False
+        if file.write(payload) != len(payload):
+            file.cancelWriting()
+            return False
+        return bool(file.commit())
