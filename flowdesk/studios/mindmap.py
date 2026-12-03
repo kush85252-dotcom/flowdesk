@@ -662,6 +662,8 @@ class MindMapStudio(QWidget):
         relations = data.get("relations", [])
         if not isinstance(relations, list):
             raise ValueError("Mind-map relationships must be a list.")
+        if len(relations) > 20000:
+            raise ValueError("Mind maps are limited to 20,000 cross-links per document.")
         checked_relations = []
         seen_relations = set()
         for pair in relations:
@@ -677,10 +679,10 @@ class MindMapStudio(QWidget):
                 checked_relations.append((source_id, target_id))
                 seen_relations.add(key)
 
-        try:
-            layout = int(data.get("layout", 0))
-        except (TypeError, ValueError) as error:
-            raise ValueError("Mind-map layout must be 0 or 1.") from error
+        raw_layout = data.get("layout", 0)
+        if type(raw_layout) is not int:
+            raise ValueError("Mind-map layout must be 0 or 1.")
+        layout = raw_layout
         if layout not in (0, 1):
             raise ValueError("Mind-map layout must be 0 or 1.")
 
