@@ -834,42 +834,87 @@ class FlowchartStudio(QWidget):
                            for e in self.edges],
         }
 
-    def load_project_data(self, data):
-        """Load a flowchart document supplied by a .flowdesk project."""
-        if not isinstance(data, dict) or data.get("format") != "flowdesk-flowchart" or not isinstance(data.get("nodes"), list):
+    @staticmethod
+    def _validate_diagram_data(data):
+        """Return normalized diagram records without mutating the current scene."""
+        if not isinstance(data, dict) or data.get("format") != "flowdesk-flowchart":
             raise ValueError("Unsupported Flowdesk flowchart document.")
+        nodes = data.get("nodes")
+        connectors = data.get("connectors", [])
+        if not isinstance(nodes, list) or not isinstance(connectors, list):
+            raise ValueError("Flowchart nodes and connectors must be lists.")
+        if len(nodes) > 10000 or len(connectors) > 20000:
+            raise ValueError("Flowchart exceeds the supported document size.")
+
+        normalized_nodes = []
+        node_ids = set()
+        for index, record in enumerate(nodes):
+            if not isinstance(record, dict):
+                raise ValueError("Flowchart node records must be objects.")
+            node_id = str(record.get("id", index))
+            if not node_id or node_id in node_ids:
+                raise ValueError("Flowchart node IDs must be unique and non-empty.")
+            node_ids.add(node_id)
+            try:
+                x, y = float(record.get("x", 0)), float(record.get("y", 0))
+                width, height = float(record.get("width", 172)), float(record.get("height", 76))
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"Invalid geometry for flowchart node {node_id!r}.") from error
+            if not all(math.isfinite(value) for value in (x, y, width, height)):
+                raise ValueError(f"Non-finite geometry for flowchart node {node_id!r}.")
+            if not 70 <= width <= 420 or not 44 <= height <= 260:
+                raise ValueError(f"Flowchart node {node_id!r} has unsupported dimensions.")
+            kind = record.get("kind", "process")
+            if kind not in NODE_DEFAULTS:
+                raise ValueError(f"Unsupported flowchart shape type: {kind!r}.")
+            normalized_nodes.append({
+                "id": node_id, "text": str(record.get("text", "Node")),
+                "kind": kind, "x": x, "y": y,
+                "fill": str(record.get("fill", "#203b5b")),
+                "stroke": str(record.get("stroke", "#6f9bc8")),
+                "width": width, "height": height,
+            })
+
+        normalized_connectors = []
+        for record in connectors:
+            if not isinstance(record, dict):
+                raise ValueError("Flowchart connector records must be objects.")
+            source, target = str(record.get("source")), str(record.get("target"))
+            if source not in node_ids or target not in node_ids or source == target:
+                raise ValueError("Flowchart connector references an invalid node.")
+            style = record.get("style", "elbow")
+            port = record.get("source_port", "auto")
+            if style not in ("straight", "elbow", "curved"):
+                raise ValueError(f"Unsupported connector style: {style!r}.")
+            if port not in ("auto", "north", "east", "south", "west"):
+                raise ValueError(f"Unsupported connector source port: {port!r}.")
+            normalized_connectors.append({
+                "source": source, "target": target,
+                "label": str(record.get("label", "")), "style": style,
+                "stroke": str(record.get("stroke", "#91a9c6")),
+                "source_port": port,
+            })
+        return normalized_nodes, normalized_connectors
+
+    def load_project_data(self, data):
+        """Load a validated flowchart document supplied by a project."""
+        nodes, connectors = self._validate_diagram_data(data)
         self.scene.clear()
         self.nodes.clear()
         self.edges.clear()
         by_id = {}
-        for record in data["nodes"]:
-            if not isinstance(record, dict):
-                raise ValueError("Flowchart node record must be an object.")
+        for record in nodes:
             node = self.add_node(
-                str(record.get("text", "Node")),
-                str(record.get("kind", "process")),
-                QPointF(float(record.get("x", 0)), float(record.get("y", 0))),
-                str(record.get("fill", "#203b5b")),
-                str(record.get("stroke", "#6f9bc8")),
-                float(record.get("width", 172)),
-                float(record.get("height", 76)),
+                record["text"], record["kind"],
+                QPointF(record["x"], record["y"]), record["fill"],
+                record["stroke"], record["width"], record["height"],
             )
-            by_id[str(record.get("id", len(by_id)))] = node
-        connectors = data.get("connectors", [])
-        if not isinstance(connectors, list):
-            raise ValueError("Flowchart connectors must be a list.")
+            by_id[record["id"]] = node
         for record in connectors:
-            if not isinstance(record, dict):
-                raise ValueError("Flowchart connector record must be an object.")
-            source = by_id.get(str(record.get("source")))
-            target = by_id.get(str(record.get("target")))
-            if source is None or target is None:
-                raise ValueError("Flowchart connector references a missing node.")
             self._connect_pair(
-                source, target, str(record.get("label", "")),
-                str(record.get("style", "elbow")),
-                str(record.get("stroke", "#91a9c6")),
-                str(record.get("source_port", "auto")),
+                by_id[record["source"]], by_id[record["target"]],
+                record["label"], record["style"], record["stroke"],
+                record["source_port"],
             )
         self.current_path = None
         self.scene.clearSelection()
@@ -889,29 +934,19 @@ class FlowchartStudio(QWidget):
             QMessageBox.warning(self, "Save failed", str(error))
 
     def open_file(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Open Flowdesk diagram", "",
-                                               "Flowdesk diagram (*.fdflow *.json);;All files (*)")
-        if not path: return
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Open Flowdesk diagram", "",
+            "Flowdesk diagram (*.fdflow *.json);;All files (*)"
+        )
+        if not path:
+            return
         try:
             data = json.loads(Path(path).read_text(encoding="utf-8"))
-            if data.get("format") != "flowdesk-flowchart" or not isinstance(data.get("nodes"), list):
-                raise ValueError("Unsupported Flowdesk diagram format.")
-            self.scene.clear(); self.nodes.clear(); self.edges.clear()
-            by_id = {}
-            for record in data["nodes"]:
-                node = self.add_node(str(record.get("text", "Node")), str(record.get("kind", "process")),
-                                     QPointF(float(record.get("x", 0)), float(record.get("y", 0))),
-                                     str(record.get("fill", "#203b5b")), str(record.get("stroke", "#6f9bc8")),
-                                     float(record.get("width", 172)), float(record.get("height", 76)))
-                by_id[str(record.get("id", len(by_id)))] = node
-            for record in data.get("connectors", []):
-                source, target = by_id.get(str(record.get("source"))), by_id.get(str(record.get("target")))
-                if source and target:
-                    self._connect_pair(source, target, str(record.get("label", "")),
-                                       str(record.get("style", "elbow")), str(record.get("stroke", "#91a9c6")), str(record.get("source_port", "auto")))
-            self.scene.clearSelection(); self.current_path = path; self.fit_all()
-            self.inspect_item(None); self._record_history()
-        except (OSError, ValueError, TypeError, KeyError) as error:
+            # Validation happens before the current canvas is replaced.
+            self.load_project_data(data)
+            self.current_path = path
+            self.canvas_hint.setText("OPENED  •  " + Path(path).name)
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError, TypeError, KeyError) as error:
             QMessageBox.warning(self, "Could not open diagram", str(error))
 
     def export_png(self):
