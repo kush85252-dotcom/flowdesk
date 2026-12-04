@@ -10,7 +10,7 @@ Flowdesk is a local-first Windows desktop workspace for visual thinking, plannin
 
 Flowdesk is being prepared for its first stable V1 release. The application currently includes four Studios, shared settings, Standard and Advanced modes, and an in-development native project format.
 
-The basic `.flowdesk` save-and-open workflow has been tested in the running application, including reopening a saved project. A full Flowchart document has also been opened successfully. Broader verification is still needed, especially for complete data handling across all four Studios, error recovery, and packaged Windows builds.
+The application has been launched successfully, and a full standalone Flowchart diagram has been opened successfully from a `.fdflow` file. The native `.flowdesk` archive implementation is covered by automated tests, but its complete end-to-end workflow inside the application still needs to be verified.
 
 The goal is a dependable offline-first workspace. This README distinguishes implemented functionality from release goals and work that is still being verified.
 
@@ -99,7 +99,9 @@ MyProject.flowdesk
 
 The archive implementation in `flowdesk/project_format/` includes ZIP reading and writing, manifest validation, SHA-256 integrity checks, archive path and size checks, and temporary-file replacement during saves.
 
-**Integration status:** the basic native project save-and-open workflow has been exercised in the running application, and a full Flowchart document has been opened successfully. The complete project workflow and data integration across all four Studios still need broader verification before V1. Standalone `.fdflow` diagrams remain supported.
+**Integration status:** the archive implementation has automated test coverage for archive round-tripping, embedded assets, integrity checks, and rejection of invalid archives. The complete user-facing `.flowdesk` workflow, including reliable data integration across all four Studios, still requires end-to-end application testing before V1.
+
+**Important distinction:** `.fdflow` is the standalone Flowchart diagram format. `.flowdesk` is the whole-workspace project container. They are separate formats and are not interchangeable.
 
 ## V1 release goals
 
@@ -121,7 +123,7 @@ V1 is focused on a local desktop workflow. Cloud synchronization, real-time coll
 
 ```powershell
 py -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python main.py
 ```
