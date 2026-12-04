@@ -8,11 +8,11 @@ Flowdesk is a local-first Windows desktop workspace for visual thinking, plannin
 
 **In development · Target version: 1.0.0 · Pre-release**
 
-Flowdesk is being developed toward its first complete V1 release. The current application includes four Studios, shared settings, Standard and Advanced modes, and the foundation of its native project format.
+Flowdesk is being prepared for its first stable V1 release. The application currently includes four Studios, shared settings, Standard and Advanced modes, and an in-development native project format.
 
-V1 is pre released yet. The main remaining work is to complete and verify the end-to-end project workflow, finish the necessary Studio polish, and validate the application through broader testing and packaging.
+The basic `.flowdesk` save-and-open workflow has been tested in the running application, including reopening a saved project. A full Flowchart document has also been opened successfully. Broader verification is still needed, especially for complete data handling across all four Studios, error recovery, and packaged Windows builds.
 
-The goal is a dependable offline-first workspace. Features described below are limited to functionality currently implemented; planned work is identified separately.
+The goal is a dependable offline-first workspace. This README distinguishes implemented functionality from release goals and work that is still being verified.
 
 ## The four Studios
 
@@ -20,13 +20,13 @@ The goal is a dependable offline-first workspace. Features described below are l
 
 Build and edit visual processes on a dedicated diagram canvas.
 
-- Searchable palette of common flowchart symbols, including start/end, process, decision, input/output, subprocess, document, database, manual input, preparation, delay, and connectors.
+- Use a searchable palette of common flowchart symbols, including start/end, process, decision, input/output, subprocess, document, database, manual input, preparation, delay, and connectors.
 - Add, move, select, resize, duplicate, and delete shapes.
 - Select multiple shapes at once.
 - Use the optional canvas grid, zoom controls, mouse-wheel zoom, and fit-to-diagram.
 - Connect shapes by dragging from directional connection handles or by using Connect mode.
 - Keep connectors attached to shape outlines as shapes move or resize.
-- Choose straight, elbow, or curved connector routing and add connector labels such as "Yes" and "No".
+- Choose straight, elbow, or curved connector routing, and add connector labels such as "Yes" and "No".
 - Edit shape labels, types, fill colors, dimensions, and connector styles in the format inspector.
 - Undo and redo diagram edits.
 - Save and reopen standalone diagrams as JSON-based `.fdflow` files or JSON files.
@@ -97,13 +97,13 @@ MyProject.flowdesk
 └── extensions/
 ```
 
-The archive foundation in `flowdesk/project_format/` provides ZIP reading and writing, manifest validation, SHA-256 integrity checks, archive path and size checks, and temporary-file replacement during saves.
+The archive implementation in `flowdesk/project_format/` includes ZIP reading and writing, manifest validation, SHA-256 integrity checks, archive path and size checks, and temporary-file replacement during saves.
 
-**Integration status:** the archive foundation is implemented, and Flowchart has a project-document loading entry point. The complete user-facing New, Open, Save, and Save As workflow, including full data integration across all four Studios, is still in development. The `.flowdesk` format should therefore be treated as an in-development capability, not a finished end-to-end project workflow. Standalone `.fdflow` diagrams remain supported.
+**Integration status:** the basic native project save-and-open workflow has been exercised in the running application, and a full Flowchart document has been opened successfully. The complete project workflow and data integration across all four Studios still need broader verification before V1. Standalone `.fdflow` diagrams remain supported.
 
 ## V1 release goals
 
-The first stable release is intended to deliver:
+The first stable release aims to deliver:
 
 1. Four coherent, usable Studios: Flowchart, Mind Map, Notes, and Pseudocode.
 2. Consistent Standard and Advanced modes with working tools.
@@ -121,7 +121,7 @@ V1 is focused on a local desktop workflow. Cloud synchronization, real-time coll
 
 ```powershell
 py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install -r requirements.txt
 python main.py
 ```
