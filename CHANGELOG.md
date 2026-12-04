@@ -2,7 +2,7 @@
 
 All notable changes to Flowdesk are documented here.
 
-Flowdesk is currently in pre-release development. Changes listed under **Unreleased** describe the current development line and are not a stable release announcement.
+Flowdesk is currently in pre-release development. Entries under **Unreleased** describe the current development line and do not represent a stable release.
 
 ## [Unreleased]
 
@@ -53,28 +53,31 @@ Flowdesk is currently in pre-release development. Changes listed under **Unrelea
 - Added the initial workspace document layout for Flowchart, Mind Map, Notes, and Pseudocode.
 
 ### Improved
-
 - Replaced the previous placeholder workspace navigation with the four core Studios: Flowchart, Mind Map, Notes, and Pseudocode.
 - Refined Flowchart Studio's layout with a shape palette, central canvas, toolbar, and format inspector.
 - Improved Flowchart canvas guidance for the hover-and-drag connection workflow.
 - Persisted the selected source connection direction in saved diagrams.
 - Connected the Advanced Mode tools in each Studio to the global settings value.
+- Updated the README to reflect the current pre-release status and the latest application-level project-file checks.
 
 ### Reliability and validation
-
 - Strengthened native project archive validation, including manifest and project metadata checks.
 - Added SHA-256 checksum and archive-member consistency validation.
 - Added checks for unsafe archive paths, unexpected archive entries, and invalid project data.
 - Improved Flowchart and Mind Map document validation before data is applied.
 - Improved settings validation and handling of malformed or non-finite JSON values.
+- Verified Python compilation with `python -m compileall -q .`.
+- Passed 17 automated unit tests covering database behavior, Flowchart document validation, and native project archive validation.
+- Manually verified that the application launches, opens a valid `.flowdesk` project, saves a project, and reopens the saved project.
+- Manually opened a full Flowchart document in the running application.
 
 ### Documentation
-
 - Updated the README to describe the four Studios, current capabilities, project format, and pre-release status.
 - Documented the distinction between standalone `.fdflow` diagrams and whole-workspace `.flowdesk` projects.
 
-### Known development gaps
-
-- The complete user-facing New, Open, Save, and Save As workflow for `.flowdesk` projects is still in development.
-- Full project-data integration across all four Studios remains unfinished.
-- Additional Studio polish, broader application validation, and Windows packaging work remain before a stable V1 release.
+### Remaining V1 work
+- Verify complete project-data preservation and integration across all four Studios.
+- Test additional project scenarios, including invalid or damaged files and recovery behavior.
+- Complete broader Studio workflow and regression testing.
+- Finish application polish and validate Windows 10/11 packaging.
+- Review documentation against the final shipped behavior before the stable release.
