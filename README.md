@@ -117,6 +117,60 @@ The first stable release aims to deliver:
 
 V1 is focused on a local desktop workflow. Cloud synchronization, real-time collaboration, user accounts, AI features, team management, and pseudocode execution are outside its current scope.
 
+## Roadmap
+
+This roadmap describes the current direction of Flowdesk. It is a planning guide, not a promise of fixed release dates. Priorities may change based on testing, feedback, and technical findings.
+
+### Phase 1: V1 stability and release readiness
+
+**Current priority**
+
+- Complete and verify the native `.flowdesk` workflow across all four Studios.
+- Test project creation, saving, reopening, and preservation of workspace data.
+- Fix release-blocking bugs and improve error handling.
+- Check that settings, Standard Mode, Advanced Mode, and Studio tools behave consistently.
+- Keep automated tests and GitHub Actions CI passing.
+- Review Windows packaging, installation, and launch behavior.
+- Keep the README, changelog, and user-facing documentation accurate.
+
+### Phase 2: Maintenance and product quality
+
+**After the first stable release**
+
+- Fix bugs reported through real-world use.
+- Improve usability and consistency across the four Studios.
+- Review performance, reliability, and compatibility as dependencies evolve.
+- Improve documentation, diagnostics, and recovery guidance where needed.
+- Preserve compatibility with existing `.flowdesk` projects when evolving the file format.
+
+### Phase 3: Plugin architecture research
+
+**Longer-term planning**
+
+- Research a safe and maintainable Python-based extension architecture.
+- Define a documented plugin API, lifecycle, and compatibility policy.
+- Design a plugin manifest, dependency handling, versioning, and validation.
+- Evaluate isolation and security before allowing third-party code to run.
+- Prepare developer documentation and small example plugins.
+
+### Phase 4: Plugin Manager and developer ecosystem
+
+**Future direction, after the architecture is validated**
+
+- Build a Plugin Manager for discovering, installing, enabling, disabling, updating, and removing plugins.
+- Support independent plugin repositories, rather than requiring every plugin to come from one hosting service.
+- Establish an official community catalog with contribution guidelines and review checks.
+- Provide developer tools, templates, API references, and troubleshooting documentation.
+- Make plugin compatibility and security information visible before installation.
+
+Python plugins can execute code with the permissions of the Flowdesk process. A permission list by itself is not a security sandbox, so the plugin system must be designed with this risk in mind.
+
+### Scope and priorities
+
+Flowdesk will prioritize a dependable, local-first core before expanding into a plugin ecosystem. New features should support the product's design principles, be tested, and have documentation before being treated as complete. No dates are committed to future phases.
+
+---
+
 ## Run locally
 
 **Requirements:** Python 3.10 or newer and Windows. Windows is the primary development and release target; other desktop platforms are not currently guaranteed.
