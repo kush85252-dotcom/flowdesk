@@ -58,7 +58,7 @@ Flowdesk is currently in pre-release development. Entries under **Unreleased** d
 - Improved Flowchart canvas guidance for the hover-and-drag connection workflow.
 - Persisted the selected source connection direction in saved diagrams.
 - Connected the Advanced Mode tools in each Studio to the global settings value.
-- Updated the README to reflect the current pre-release status and the latest application-level project-file checks.
+- Updated the README to reflect the current pre-release status and distinguish the standalone diagram format from the native workspace container.
 
 ### Reliability and validation
 - Strengthened native project archive validation, including manifest and project metadata checks.
@@ -68,15 +68,16 @@ Flowdesk is currently in pre-release development. Entries under **Unreleased** d
 - Improved settings validation and handling of malformed or non-finite JSON values.
 - Verified Python compilation with `python -m compileall -q .`.
 - Passed 17 automated unit tests covering database behavior, Flowchart document validation, and native project archive validation.
-- Manually verified that the application launches, opens a valid `.flowdesk` project, saves a project, and reopens the saved project.
-- Manually opened a full Flowchart document in the running application.
+- Manually verified that the application launches and opens a full standalone Flowchart diagram from a `.fdflow` file.
 
-### Documentation
-- Updated the README to describe the four Studios, current capabilities, project format, and pre-release status.
-- Documented the distinction between standalone `.fdflow` diagrams and whole-workspace `.flowdesk` projects.
+### Format clarification
+- `.fdflow` is the standalone Flowchart diagram format.
+- `.flowdesk` is the whole-workspace project container (FFX).
+- These formats are separate and are not interchangeable.
+- The automated project archive tests cover the `.flowdesk` archive implementation. A complete end-to-end `.flowdesk` workflow in the running application still needs verification.
 
 ### Remaining V1 work
-- Verify complete project-data preservation and integration across all four Studios.
+- Verify complete `.flowdesk` project creation, opening, saving, and data preservation across all four Studios in the running application.
 - Test additional project scenarios, including invalid or damaged files and recovery behavior.
 - Complete broader Studio workflow and regression testing.
 - Finish application polish and validate Windows 10/11 packaging.
