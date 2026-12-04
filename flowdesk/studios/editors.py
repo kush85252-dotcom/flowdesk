@@ -133,12 +133,17 @@ class PseudocodeEditor(StoreEditor):
         self.root.addWidget(self.editor,1)
         self.advanced_panel=create_advanced_panel('pseudocode',self)
         self.root.addWidget(self.advanced_panel)
-        row=QHBoxLayout(); row.addWidget(self.status); row.addStretch(); row.addWidget(btn("Load latest",self.load)); row.addWidget(btn("Save draft",self.save,True)); self.root.addLayout(row)
+        row=QHBoxLayout(); row.addWidget(self.status); row.addStretch(); row.addWidget(btn("New",self.new)); row.addWidget(btn("Load latest",self.load)); row.addWidget(btn("Save draft",self.save,True)); self.root.addLayout(row)
         data=self.latest()
         if data is not None and data.strip():
             self.editor.setPlainText(data)
         else:
             self.editor.setPlainText(self.DEFAULT_TEMPLATE)
+    def new(self):
+        self.resource_id=None
+        self.title.clear()
+        self.editor.setPlainText(self.DEFAULT_TEMPLATE)
+        self.status.setText("New pseudocode draft")
     def insert_template(self):
         t={"Algorithm":"ALGORITHM: Name\nINPUT: \nOUTPUT: \n\nBEGIN\n    \nEND","If / Else":"IF condition THEN\n    \nELSE\n    \nEND IF","Loop":"FOR each item IN collection DO\n    \nEND FOR","Function":"FUNCTION name(parameters)\n    \n    RETURN result\nEND FUNCTION"}.get(self.templates.currentText())
         if t: self.editor.insertPlainText(t)
