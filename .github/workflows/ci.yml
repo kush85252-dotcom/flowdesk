@@ -1,29 +1,19 @@
+
 name: Flowdesk CI
 
 on:
   push:
-    branches:
-      - "**"
+    branches: ["**"]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: flowdesk-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  test:
-    name: Compile and test (Python 3.11, Windows)
+  build-and-test:
     runs-on: windows-latest
-    timeout-minutes: 15
 
     steps:
-      - name: Check out repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -31,16 +21,22 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: requirements.txt
-
-      - name: Upgrade pip
-        run: python -m pip install --upgrade pip
 
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
 
       - name: Compile Python files
         run: python -m compileall -q .
 
-      - name: Run automated tests
+      - name: Verify test directory
+        run: |
+          if (!(Test-Path "tests")) {
+            Write-Error "The tests directory is missing from this checkout."
+            exit 1
+          }
+          Get-ChildItem tests -Recurse
+
+      - name: Run unit tests
         run: python -m unittest discover -s tests -v
