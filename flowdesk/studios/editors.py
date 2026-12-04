@@ -109,6 +109,7 @@ class ResearchEditor(StoreEditor):
 
 class PseudocodeEditor(StoreEditor):
     kind="pseudocode"
+    DEFAULT_TEMPLATE = "ALGORITHM: Name\\nINPUT: \\nOUTPUT: \\n\\nBEGIN\\n    // Write your steps here\\nEND"
     def __init__(self,db):
         super().__init__(db,"Pseudocode Studio","Write structured algorithms with reusable templates.")
         bar=QToolBar()
@@ -134,7 +135,10 @@ class PseudocodeEditor(StoreEditor):
         self.root.addWidget(self.advanced_panel)
         row=QHBoxLayout(); row.addWidget(self.status); row.addStretch(); row.addWidget(btn("Load latest",self.load)); row.addWidget(btn("Save draft",self.save,True)); self.root.addLayout(row)
         data=self.latest()
-        if data: self.editor.setPlainText(data)
+        if data is not None:
+            self.editor.setPlainText(data)
+        else:
+            self.editor.setPlainText(self.DEFAULT_TEMPLATE)
     def insert_template(self):
         t={"Algorithm":"ALGORITHM: Name\nINPUT: \nOUTPUT: \n\nBEGIN\n    \nEND","If / Else":"IF condition THEN\n    \nELSE\n    \nEND IF","Loop":"FOR each item IN collection DO\n    \nEND FOR","Function":"FUNCTION name(parameters)\n    \n    RETURN result\nEND FUNCTION"}.get(self.templates.currentText())
         if t: self.editor.insertPlainText(t)
