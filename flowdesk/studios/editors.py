@@ -109,7 +109,7 @@ class ResearchEditor(StoreEditor):
 
 class PseudocodeEditor(StoreEditor):
     kind="pseudocode"
-    DEFAULT_TEMPLATE = "ALGORITHM: Name\\nINPUT: \\nOUTPUT: \\n\\nBEGIN\\n    // Write your steps here\\nEND"
+    DEFAULT_TEMPLATE = "ALGORITHM: Name\nINPUT: \nOUTPUT: \n\nBEGIN\n    // Write your steps here\nEND"
     def __init__(self,db):
         super().__init__(db,"Pseudocode Studio","Write structured algorithms with reusable templates.")
         bar=QToolBar()
@@ -135,7 +135,7 @@ class PseudocodeEditor(StoreEditor):
         self.root.addWidget(self.advanced_panel)
         row=QHBoxLayout(); row.addWidget(self.status); row.addStretch(); row.addWidget(btn("Load latest",self.load)); row.addWidget(btn("Save draft",self.save,True)); self.root.addLayout(row)
         data=self.latest()
-        if data is not None:
+        if data is not None and data.strip():
             self.editor.setPlainText(data)
         else:
             self.editor.setPlainText(self.DEFAULT_TEMPLATE)
