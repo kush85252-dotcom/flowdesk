@@ -13,14 +13,14 @@ Flowdesk is being prepared for its first stable V1 release. The application curr
 The application has been launched successfully, and a full standalone Flowchart diagram has been opened successfully from a `.fdflow` file. The native `.flowdesk` archive implementation is covered by automated tests, but its complete end-to-end workflow inside the application still needs to be verified.
 
 The goal is a dependable offline-first workspace. This README distinguishes implemented functionality from release goals and work that is still being verified.
-
-## The four Studios
 ## screenshots
 <img width="1920" height="1044" alt="Capture2" src="https://github.com/user-attachments/assets/6666bf17-8616-4615-8acd-a3de63a165b9" />
 <img width="1909" height="1051" alt="Capture" src="https://github.com/user-attachments/assets/d5262c15-908e-409b-a03b-1c4ce8bcc1b7" />
 <img width="1920" height="1048" alt="flowdesk-screenshot2" src="https://github.com/user-attachments/assets/25358b8b-a86b-4cee-bc28-d43afdadd058" />
 <img width="1919" height="1043" alt="flowdesk-screenshot1" src="https://github.com/user-attachments/assets/667a04c0-857e-4f95-b80c-26a25add290e" />
 <img width="1920" height="1045" alt="Capture3" src="https://github.com/user-attachments/assets/54118fbc-9ba0-4016-8d8b-21ab60a5a4cf" />
+
+## The four Studios
 
 ### Flowchart Studio
 
