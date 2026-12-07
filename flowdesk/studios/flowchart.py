@@ -332,24 +332,46 @@ class FlowScene(QGraphicsScene):
         return None
 
     def _set_connection_target(self, node):
-        # QGraphicsScene may delete an item while it is still in our hover cache.
-        # Never call methods on a stale Shiboken wrapper.
         for candidate in self._hover_candidates:
-            if not isValid(candidate):
-                continue
             try:
-                if candidate.scene() is self and candidate is not node and candidate.connection_target:
-                    candidate.connection_target = False
-                    candidate.update()
+                if isValid(candidate) and candidate.scene() is self:
+                    if candidate is not node and candidate.connection_target:
+                        candidate.connection_target = False
+                        candidate.update()
             except RuntimeError:
                 continue
 
-        if node is not None and (not isValid(node) or node.scene() is not self):
+        try:
+            if node is not None and (not isValid(node) or node.scene() is not self):
+                node = None
+        except RuntimeError:
             node = None
         self._hover_candidates = [node] if node is not None else []
-        if node is not None and not node.connection_target:
-            node.connection_target = True
-            node.update()
+        if node is not None:
+            try:
+                if not node.connection_target:
+                    node.connection_target = True
+                    node.update()
+            except RuntimeError:
+                self._hover_candidates.clear()
+
+    def _reset_interaction_state(self):
+        self._set_connection_target(None)
+        preview = self._drag_connect_preview
+        self._drag_connect_preview = None
+        if preview is not None:
+            try:
+                if isValid(preview) and preview.scene() is self:
+                    self.removeItem(preview)
+            except RuntimeError:
+                pass
+        self._drag_connect_source = None
+        self._drag_connect_port = "auto"
+        self.connect_source = None
+
+    def clear(self):
+        self._reset_interaction_state()
+        super().clear()
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and not self.connect_mode:
@@ -395,10 +417,22 @@ class FlowScene(QGraphicsScene):
         self.node_selected.emit(selected[0] if selected else None)
 
     def mouseMoveEvent(self, event):
-        if self._drag_connect_source and self._drag_connect_preview:
+        source = self._drag_connect_source
+        preview = self._drag_connect_preview
+        if source is not None or preview is not None:
+            try:
+                if (source is None or preview is None or not isValid(source)
+                        or not isValid(preview) or source.scene() is not self
+                        or preview.scene() is not self):
+                    self._reset_interaction_state()
+                    event.accept()
+                    return
+            except RuntimeError:
+                self._reset_interaction_state()
+                event.accept()
+                return
             target = self._node_at(event.scenePos())
-            self._set_connection_target(target if target is not self._drag_connect_source else None)
-            source = self._drag_connect_source
+            self._set_connection_target(target if target is not source else None)
             start = source.mapToScene(source.boundary_point({
                 "north": QPointF(0, -1), "east": QPointF(1, 0),
                 "south": QPointF(0, 1), "west": QPointF(-1, 0),
@@ -424,6 +458,10 @@ class FlowScene(QGraphicsScene):
         if self._drag_connect_source:
             source = self._drag_connect_source
             target = self._node_at(event.scenePos())
+            if source is None or not isValid(source) or source.scene() is not self:
+                self._reset_interaction_state()
+                event.accept()
+                return
             if self._drag_connect_preview:
                 self.removeItem(self._drag_connect_preview)
                 self._drag_connect_preview = None
