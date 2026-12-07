@@ -10,26 +10,41 @@ from PySide6.QtCore import QObject, QIODevice, QSaveFile, QStandardPaths, Signal
 
 
 DEFAULTS = {
-    "schema_version": 1,
+    "schema_version": 2,
     "mode": "standard",
     "general": {
         "restore_last_session": True,
-        "default_studio": "overview"
+        "default_studio": "overview",
     },
     "workspace": {
         "last_page": "overview",
         "window_width": 1440,
-        "window_height": 900
-    }
+        "window_height": 900,
+        "sidebar_collapsed": False,
+    },
+    "appearance": {
+        "theme": "system",
+        "accent": "blue",
+        "materials": "system",
+        "motion": "system",
+        "density": "comfortable",
+    },
 }
 
 VALID_PAGES = {
     "overview", "flowchart", "mindmap", "notes", "pseudocode", "settings"
 }
+VALID_APPEARANCE = {
+    "theme": {"system", "dark", "light"},
+    "accent": {"blue", "system"},
+    "materials": {"system", "enabled", "disabled"},
+    "motion": {"system", "reduced"},
+    "density": {"comfortable", "compact"},
+}
 
 
 class SettingsManager(QObject):
-    """Loads, validates and atomically saves user preferences as JSON."""
+    """Loads, migrates, validates and atomically saves local preferences."""
 
     settings_changed = Signal(str, object)
 
@@ -48,7 +63,6 @@ class SettingsManager(QObject):
         if not self.path.exists():
             self.save()
             return
-
         try:
             raw = json.loads(
                 self.path.read_text(encoding="utf-8"),
@@ -58,7 +72,8 @@ class SettingsManager(QObject):
             )
             if not isinstance(raw, dict):
                 raise ValueError("Settings root must be a JSON object.")
-            self._data = self._validated_merge(raw)
+            self._data = self._migrate_and_validate(raw)
+            self.save()
         except (OSError, UnicodeError, json.JSONDecodeError, ValueError, OverflowError):
             self._preserve_corrupt_file()
             self._data = copy.deepcopy(DEFAULTS)
@@ -77,7 +92,12 @@ class SettingsManager(QObject):
         except OSError:
             pass
 
-    def _validated_merge(self, raw):
+    def _migrate_and_validate(self, raw):
+        version = raw.get("schema_version", 1)
+        if type(version) is not int or version not in (1, 2):
+            raise ValueError(f"Unsupported settings schema version: {version}")
+
+        # Start with new defaults, then preserve all recognized values from v1.
         merged = copy.deepcopy(DEFAULTS)
 
         def merge(target, incoming):
@@ -92,18 +112,24 @@ class SettingsManager(QObject):
                     target[key] = value
 
         merge(merged, raw)
-        if merged["schema_version"] != DEFAULTS["schema_version"]:
-            merged = copy.deepcopy(DEFAULTS)
+        merged["schema_version"] = 2
+
         if merged["mode"] not in ("standard", "advanced"):
             merged["mode"] = "standard"
         if merged["general"]["default_studio"] not in VALID_PAGES:
             merged["general"]["default_studio"] = "overview"
         if merged["workspace"]["last_page"] not in VALID_PAGES:
             merged["workspace"]["last_page"] = "overview"
+
         width = merged["workspace"]["window_width"]
         height = merged["workspace"]["window_height"]
-        merged["workspace"]["window_width"] = max(1080, min(2400, width))
-        merged["workspace"]["window_height"] = max(700, min(1800, height))
+        merged["workspace"]["window_width"] = max(760, min(2400, width))
+        merged["workspace"]["window_height"] = max(560, min(1800, height))
+
+        for key, allowed in VALID_APPEARANCE.items():
+            if merged["appearance"][key] not in allowed:
+                merged["appearance"][key] = DEFAULTS["appearance"][key]
+
         return merged
 
     def get(self, key, default=None):
@@ -122,7 +148,8 @@ class SettingsManager(QObject):
         if target.get(parts[-1]) == value:
             return
         target[parts[-1]] = value
-        self.save()
+        if not self.save():
+            return
         self.settings_changed.emit(key, value)
 
     def reset(self):
