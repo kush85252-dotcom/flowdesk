@@ -105,31 +105,15 @@ class SettingsPage(QWidget):
     def _add_appearance_page(self):
         layout = self._page(
             "Appearance",
-            "Choose a comfortable look. These preferences apply to this device, not individual projects."
+            "Choose a comfortable look. This preference applies to this device, not individual projects."
         )
         self.theme_combo = self._appearance_combo(
             layout, "Theme", "appearance.theme",
             (("Follow system", "system"), ("Dark", "dark"), ("Light", "light"))
         )
-        self.accent_combo = self._appearance_combo(
-            layout, "Accent color", "appearance.accent",
-            (("Flowdesk Blue", "blue"), ("System accent", "system"))
-        )
-        self.materials_combo = self._appearance_combo(
-            layout, "Window materials", "appearance.materials",
-            (("Follow system", "system"), ("Enabled", "enabled"), ("Disabled", "disabled"))
-        )
-        self.motion_combo = self._appearance_combo(
-            layout, "Motion", "appearance.motion",
-            (("Follow system", "system"), ("Reduced motion", "reduced"))
-        )
-        self.density_combo = self._appearance_combo(
-            layout, "Interface density", "appearance.density",
-            (("Comfortable", "comfortable"), ("Compact", "compact"))
-        )
         hint = QLabel(
-            "Material effects depend on operating-system support. Editors and diagram canvases "
-            "remain opaque to keep your work readable."
+            "Flowdesk follows your operating-system appearance when Follow system is selected. "
+            "Native window materials and reduced-motion controls will arrive with platform integration."
         )
         hint.setObjectName("SettingsHint")
         hint.setWordWrap(True)
@@ -204,20 +188,12 @@ class SettingsPage(QWidget):
                 self.default_studio.setCurrentIndex(index)
         if key in ("general.restore_last_session", "*"):
             self.restore_check.setChecked(self.settings.get("general.restore_last_session", True))
-        appearance_widgets = {
-            "appearance.theme": self.theme_combo,
-            "appearance.accent": self.accent_combo,
-            "appearance.materials": self.materials_combo,
-            "appearance.motion": self.motion_combo,
-            "appearance.density": self.density_combo,
-        }
-        for setting, widget in appearance_widgets.items():
-            if key in (setting, "*"):
-                blocked = widget.blockSignals(True)
-                index = widget.findData(self.settings.get(setting))
-                if index >= 0:
-                    widget.setCurrentIndex(index)
-                widget.blockSignals(blocked)
+        if key in ("appearance.theme", "*"):
+            blocked = self.theme_combo.blockSignals(True)
+            index = self.theme_combo.findData(self.settings.get("appearance.theme"))
+            if index >= 0:
+                self.theme_combo.setCurrentIndex(index)
+            self.theme_combo.blockSignals(blocked)
 
     def _reset_settings(self):
         answer = QMessageBox.question(
