@@ -2,6 +2,7 @@
 import json
 import math
 from pathlib import Path
+from shiboken6 import isValid
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
@@ -331,12 +332,22 @@ class FlowScene(QGraphicsScene):
         return None
 
     def _set_connection_target(self, node):
+        # QGraphicsScene may delete an item while it is still in our hover cache.
+        # Never call methods on a stale Shiboken wrapper.
         for candidate in self._hover_candidates:
-            if candidate is not node and candidate.connection_target:
-                candidate.connection_target = False
-                candidate.update()
-        self._hover_candidates = [node] if node else []
-        if node and not node.connection_target:
+            if not isValid(candidate):
+                continue
+            try:
+                if candidate.scene() is self and candidate is not node and candidate.connection_target:
+                    candidate.connection_target = False
+                    candidate.update()
+            except RuntimeError:
+                continue
+
+        if node is not None and (not isValid(node) or node.scene() is not self):
+            node = None
+        self._hover_candidates = [node] if node is not None else []
+        if node is not None and not node.connection_target:
             node.connection_target = True
             node.update()
 
@@ -486,6 +497,15 @@ class FlowchartStudio(QWidget):
     def set_advanced_mode(self, enabled):
         self.advanced_panel.setVisible(bool(enabled))
 
+    def update_selection_count(self):
+        label = getattr(self, "selection_count_label", None)
+        if label is None:
+            return
+        try:
+            label.setText(f"{len(self.scene.selectedItems())} selected item(s)")
+        except RuntimeError:
+            pass
+
     def _button(self, text, callback, primary=False):
         b = QPushButton(text)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -557,7 +577,7 @@ class FlowchartStudio(QWidget):
         center_layout.addWidget(self.canvas_hint)
         self.scene = FlowScene()
         self.advanced_panel = create_advanced_panel('flowchart', self)
-        root.insertWidget(1, self.advanced_panel)
+        root.addWidget(self.advanced_panel)
         self.view = FlowView(self.scene)
         self.scene.node_selected.connect(self.inspect_item)
         self.scene.edit_committed.connect(self._record_history)
