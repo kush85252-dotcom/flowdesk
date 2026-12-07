@@ -184,6 +184,13 @@ class MindMapStudio(QWidget):
         header.addWidget(self.document_title)
         root.addLayout(header)
 
+        # The shared application toolbar hosts this studio-specific control.
+        self.layout_combo = QComboBox(self)
+        self.layout_combo.setObjectName("MindMapLayoutSelector")
+        self.layout_combo.setMinimumWidth(165)
+        self.layout_combo.addItems(["Horizontal tree", "Vertical tree"])
+        self.layout_combo.currentIndexChanged.connect(self.apply_layout)
+
         self.advanced_panel = create_advanced_panel('mindmap', self)
         root.addWidget(self.advanced_panel)
 
