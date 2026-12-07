@@ -15,7 +15,6 @@ from flowdesk.ui.theme import build_stylesheet
 
 
 STYLESHEET = """
-* { font-family: "Segoe UI"; }
 QMainWindow, QWidget#Root, QWidget#Content { background: #0d1420; color: #e7edf7; }
 QWidget { color: #e7edf7; }
 QFrame#Sidebar {
