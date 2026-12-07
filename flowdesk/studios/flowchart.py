@@ -516,7 +516,6 @@ class FlowchartStudio(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 10, 12, 12)
         root.setSpacing(10)
-        root.addLayout(toolbar)
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
         left = self._panel("SHAPES")
