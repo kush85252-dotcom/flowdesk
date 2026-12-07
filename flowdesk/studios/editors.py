@@ -45,13 +45,6 @@ class NotesEditor(StoreEditor):
     kind="note"
     def __init__(self,db):
         super().__init__(db,"Notes Studio","Rich-text notes with formatting, headings, lists, and local saving.")
-        bar=QToolBar()
-        bar.setObjectName("StudioToolbar")
-        bar.setMovable(False)
-        bar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        for name,fn in [("Bold",self.bold),("Italic",self.italic),("Underline",self.underline),("H1",lambda:self.set_heading(1)),("H2",lambda:self.set_heading(2)),("Bullets",self.bullets)]:
-            a=QAction(name,self); a.triggered.connect(fn); bar.addAction(a)
-        self.root.addWidget(bar)
         self.editor=QTextEdit()
         self.editor.setObjectName("RichTextEditor")
         self.editor.setPlaceholderText("Start writing…\n\nCapture an idea, make a plan, or collect your thoughts.")
@@ -112,16 +105,6 @@ class PseudocodeEditor(StoreEditor):
     DEFAULT_TEMPLATE = "ALGORITHM: Name\nINPUT: \nOUTPUT: \n\nBEGIN\n    // Write your steps here\nEND"
     def __init__(self,db):
         super().__init__(db,"Pseudocode Studio","Write structured algorithms with reusable templates.")
-        bar=QToolBar()
-        bar.setObjectName("StudioToolbar")
-        bar.setMovable(False)
-        bar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        self.templates=QComboBox()
-        self.templates.setMinimumWidth(170)
-        self.templates.addItems(["Insert a template…","Algorithm","If / Else","Loop","Function"])
-        bar.addWidget(self.templates)
-        a=QAction("Insert template",self); a.triggered.connect(self.insert_template); bar.addAction(a)
-        self.root.addWidget(bar)
         self.editor=QPlainTextEdit()
         self.editor.setObjectName("PseudocodeEditor")
         self.editor.setPlaceholderText("ALGORITHM: Name\nINPUT: …\nOUTPUT: …\n\nBEGIN\n    // Write your steps here\nEND")
