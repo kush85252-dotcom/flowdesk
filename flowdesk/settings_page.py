@@ -21,7 +21,7 @@ class SettingsPage(QWidget):
         heading.setSpacing(5)
         title = QLabel("Settings")
         title.setObjectName("PageTitle")
-        subtitle = QLabel("Configure how Flowdesk behaves on this device.")
+        subtitle = QLabel("Make Flowdesk work the way you prefer.")
         subtitle.setObjectName("Muted")
         heading.addWidget(title)
         heading.addWidget(subtitle)
@@ -38,6 +38,7 @@ class SettingsPage(QWidget):
         root.addLayout(body, 1)
 
         self._add_general_page()
+        self._add_appearance_page()
         self._add_workspace_page()
         self._add_about_page()
         self.categories.setCurrentRow(0)
@@ -46,6 +47,7 @@ class SettingsPage(QWidget):
 
     def _page(self, name, description):
         page = QWidget()
+        page.setObjectName("SettingsCategoryPage")
         layout = QVBoxLayout(page)
         layout.setContentsMargins(22, 20, 22, 20)
         layout.setSpacing(12)
@@ -77,23 +79,21 @@ class SettingsPage(QWidget):
         note.setObjectName("SettingsHint")
         note.setWordWrap(True)
         layout.addWidget(note)
-
         layout.addSpacing(10)
         layout.addWidget(self._field_label("Default opening Studio"))
         self.default_studio = QComboBox()
-        self.default_studio.addItem("Overview", "overview")
-        self.default_studio.addItem("Flowchart Studio", "flowchart")
-        self.default_studio.addItem("Mind Map Studio", "mindmap")
-        self.default_studio.addItem("Notes Studio", "notes")
-        self.default_studio.addItem("Pseudocode Studio", "pseudocode")
+        for label, value in (
+            ("Overview", "overview"), ("Flowchart Studio", "flowchart"),
+            ("Mind Map Studio", "mindmap"), ("Notes Studio", "notes"),
+            ("Pseudocode Studio", "pseudocode"),
+        ):
+            self.default_studio.addItem(label, value)
         current = self.settings.get("general.default_studio", "overview")
         self.default_studio.setCurrentIndex(max(0, self.default_studio.findData(current)))
         self.default_studio.currentIndexChanged.connect(
             lambda: self.settings.set("general.default_studio", self.default_studio.currentData())
         )
         layout.addWidget(self.default_studio)
-        layout.addSpacing(6)
-
         self.restore_check = QCheckBox("Restore my last workspace when Flowdesk starts")
         self.restore_check.setChecked(self.settings.get("general.restore_last_session", True))
         self.restore_check.toggled.connect(
@@ -101,6 +101,55 @@ class SettingsPage(QWidget):
         )
         layout.addWidget(self.restore_check)
         layout.addStretch(1)
+
+    def _add_appearance_page(self):
+        layout = self._page(
+            "Appearance",
+            "Choose a comfortable look. These preferences apply to this device, not individual projects."
+        )
+        self.theme_combo = self._appearance_combo(
+            layout, "Theme", "appearance.theme",
+            (("Follow system", "system"), ("Dark", "dark"), ("Light", "light"))
+        )
+        self.accent_combo = self._appearance_combo(
+            layout, "Accent color", "appearance.accent",
+            (("Flowdesk Blue", "blue"), ("System accent", "system"))
+        )
+        self.materials_combo = self._appearance_combo(
+            layout, "Window materials", "appearance.materials",
+            (("Follow system", "system"), ("Enabled", "enabled"), ("Disabled", "disabled"))
+        )
+        self.motion_combo = self._appearance_combo(
+            layout, "Motion", "appearance.motion",
+            (("Follow system", "system"), ("Reduced motion", "reduced"))
+        )
+        self.density_combo = self._appearance_combo(
+            layout, "Interface density", "appearance.density",
+            (("Comfortable", "comfortable"), ("Compact", "compact"))
+        )
+        hint = QLabel(
+            "Material effects depend on operating-system support. Editors and diagram canvases "
+            "remain opaque to keep your work readable."
+        )
+        hint.setObjectName("SettingsHint")
+        hint.setWordWrap(True)
+        layout.addSpacing(8)
+        layout.addWidget(hint)
+        layout.addStretch(1)
+
+    def _appearance_combo(self, layout, label, key, options):
+        layout.addWidget(self._field_label(label))
+        combo = QComboBox()
+        for title, value in options:
+            combo.addItem(title, value)
+        current = self.settings.get(key)
+        combo.setCurrentIndex(max(0, combo.findData(current)))
+        combo.currentIndexChanged.connect(
+            lambda _index, widget=combo, setting=key:
+                self.settings.set(setting, widget.currentData())
+        )
+        layout.addWidget(combo)
+        return combo
 
     def _add_workspace_page(self):
         layout = self._page(
@@ -121,10 +170,7 @@ class SettingsPage(QWidget):
         layout.addStretch(1)
 
     def _add_about_page(self):
-        layout = self._page(
-            "About",
-            "Flowdesk · Think. Plan. Build."
-        )
+        layout = self._page("About", "Flowdesk · Think. Plan. Build.")
         version = QLabel("Version 0.3.0 · Early development")
         version.setObjectName("SettingsHint")
         layout.addWidget(version)
@@ -153,20 +199,29 @@ class SettingsPage(QWidget):
             self.mode_check.setChecked(self.settings.get("mode") == "advanced")
             self.mode_check.blockSignals(blocked)
         if key in ("general.default_studio", "*"):
-            index = self.default_studio.findData(
-                self.settings.get("general.default_studio", "overview")
-            )
+            index = self.default_studio.findData(self.settings.get("general.default_studio", "overview"))
             if index >= 0:
                 self.default_studio.setCurrentIndex(index)
         if key in ("general.restore_last_session", "*"):
-            self.restore_check.setChecked(
-                self.settings.get("general.restore_last_session", True)
-            )
+            self.restore_check.setChecked(self.settings.get("general.restore_last_session", True))
+        appearance_widgets = {
+            "appearance.theme": self.theme_combo,
+            "appearance.accent": self.accent_combo,
+            "appearance.materials": self.materials_combo,
+            "appearance.motion": self.motion_combo,
+            "appearance.density": self.density_combo,
+        }
+        for setting, widget in appearance_widgets.items():
+            if key in (setting, "*"):
+                blocked = widget.blockSignals(True)
+                index = widget.findData(self.settings.get(setting))
+                if index >= 0:
+                    widget.setCurrentIndex(index)
+                widget.blockSignals(blocked)
 
     def _reset_settings(self):
         answer = QMessageBox.question(
-            self,
-            "Reset settings",
+            self, "Reset settings",
             "Restore all Flowdesk settings to their defaults?",
             QMessageBox.StandardButton.Reset | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
