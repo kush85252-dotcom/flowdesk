@@ -474,9 +474,10 @@ class FlowScene(QGraphicsScene):
             except RuntimeError:
                 target = None
 
+            port = self._drag_connect_port
             self._reset_interaction_state()
             if target is not None and target is not source:
-                self.connect_dragged.emit(source, target, self._drag_connect_port)
+                self.connect_dragged.emit(source, target, port)
             event.accept()
             self.edit_committed.emit()
             return
