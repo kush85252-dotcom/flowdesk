@@ -3,7 +3,6 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from flowdesk.settings_manager import SettingsManager
 
@@ -12,19 +11,13 @@ class SettingsMigrationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        self.patch_location = patch(
-            "flowdesk.settings_manager.QStandardPaths.writableLocation",
-            return_value=str(self.root),
-        )
-        self.patch_location.start()
-        self.addCleanup(self.patch_location.stop)
 
     def tearDown(self):
         self.temp.cleanup()
 
     def test_schema_v1_preferences_are_preserved_and_migrated(self):
         config = self.root
-        config.mkdir(parents=True)
+        config.mkdir(parents=True, exist_ok=True)
         (config / "settings.json").write_text(json.dumps({
             "schema_version": 1,
             "mode": "advanced",
@@ -39,7 +32,7 @@ class SettingsMigrationTests(unittest.TestCase):
             },
         }), encoding="utf-8")
 
-        settings = SettingsManager()
+        settings = SettingsManager(config_dir=self.root)
 
         self.assertEqual(settings.get("schema_version"), 2)
         self.assertEqual(settings.get("mode"), "advanced")
