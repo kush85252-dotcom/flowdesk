@@ -455,22 +455,28 @@ class FlowScene(QGraphicsScene):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
-        if self._drag_connect_source:
-            source = self._drag_connect_source
-            target = self._node_at(event.scenePos())
-            if source is None or not isValid(source) or source.scene() is not self:
+        source = self._drag_connect_source
+        if source is not None:
+            try:
+                if not isValid(source) or source.scene() is not self:
+                    self._reset_interaction_state()
+                    event.accept()
+                    return
+            except RuntimeError:
                 self._reset_interaction_state()
                 event.accept()
                 return
-            if self._drag_connect_preview:
-                self.removeItem(self._drag_connect_preview)
-                self._drag_connect_preview = None
-            self._set_connection_target(None)
-            port = self._drag_connect_port
-            self._drag_connect_source = None
-            self._drag_connect_port = "auto"
-            if target and target is not source:
-                self.connect_dragged.emit(source, target, port)
+
+            target = self._node_at(event.scenePos())
+            try:
+                if target is not None and (not isValid(target) or target.scene() is not self):
+                    target = None
+            except RuntimeError:
+                target = None
+
+            self._reset_interaction_state()
+            if target is not None and target is not source:
+                self.connect_dragged.emit(source, target, self._drag_connect_port)
             event.accept()
             self.edit_committed.emit()
             return
