@@ -4,8 +4,10 @@
 
 Flowdesk is a local-first Windows desktop workspace for visual thinking, planning, note-taking, and algorithm design. It brings four focused Studios together in one PySide6 application.
 
-## Project status
 
+## badges 
+[![CodeQL Security Analysis](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml/badge.svg)](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml)
+## project status
 **In development · Target version: 1.0.0 · Pre-release**
 
 Flowdesk is being prepared for its first stable V1 release. The application currently includes four Studios, shared settings, Standard and Advanced modes, and an in-development native project format.
