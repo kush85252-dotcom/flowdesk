@@ -105,6 +105,10 @@ class PseudocodeEditor(StoreEditor):
     DEFAULT_TEMPLATE = "ALGORITHM: Name\nINPUT: \nOUTPUT: \n\nBEGIN\n    // Write your steps here\nEND"
     def __init__(self,db):
         super().__init__(db,"Pseudocode Studio","Write structured algorithms with reusable templates.")
+        self.templates = QComboBox(self)
+        self.templates.setObjectName("PseudocodeTemplateSelector")
+        self.templates.addItems(["Algorithm", "If / Else", "Loop", "Function"])
+        self.templates.setToolTip("Choose a pseudocode template")
         self.editor=QPlainTextEdit()
         self.editor.setObjectName("PseudocodeEditor")
         self.editor.setPlaceholderText("ALGORITHM: Name\nINPUT: …\nOUTPUT: …\n\nBEGIN\n    // Write your steps here\nEND")
