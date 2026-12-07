@@ -666,6 +666,7 @@ class MainWindow(QMainWindow):
             self._add_tool_action("Save", self.flowchart.save_file)
             self._add_tool_action("Export PNG", self.flowchart.export_png)
         elif index == 2:
+            self.studio_toolbar.addWidget(self.mindmap.layout_combo)
             self._add_tool_action(
                 "Select", lambda: self.mindmap.view.setDragMode(
                     QGraphicsView.DragMode.RubberBandDrag
