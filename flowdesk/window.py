@@ -11,6 +11,7 @@ from flowdesk.settings_page import SettingsPage
 from flowdesk.studios.flowchart import FlowchartStudio
 from flowdesk.studios.editors import NotesEditor, PseudocodeEditor
 from flowdesk.studios.mindmap import MindMapStudio
+from flowdesk.ui.theme import build_stylesheet
 
 
 STYLESHEET = """
@@ -451,8 +452,8 @@ class MainWindow(QMainWindow):
             self.settings.get("workspace.window_width", 1440),
             self.settings.get("workspace.window_height", 900),
         )
-        self.setMinimumSize(1080, 700)
-        self.setStyleSheet(STYLESHEET)
+        self.setMinimumSize(760, 560)
+        self.setStyleSheet(STYLESHEET + build_stylesheet(self.settings.get("appearance.theme", "system")))
 
         root = QWidget()
         root.setObjectName("Root")
@@ -462,12 +463,19 @@ class MainWindow(QMainWindow):
 
         sidebar = QFrame()
         sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(238)
+        self.sidebar = sidebar
+        self.sidebar_collapsed = bool(self.settings.get("workspace.sidebar_collapsed", False))
+        sidebar.setFixedWidth(72 if self.sidebar_collapsed else 238)
         side = QVBoxLayout(sidebar)
         side.setContentsMargins(17, 22, 17, 17)
         side.setSpacing(4)
 
         brand_row = QHBoxLayout()
+        self.sidebar_toggle = make_button("☰", "IconButton")
+        self.sidebar_toggle.setFixedWidth(34)
+        self.sidebar_toggle.setToolTip("Collapse or expand navigation")
+        self.sidebar_toggle.clicked.connect(self.toggle_sidebar)
+        brand_row.addWidget(self.sidebar_toggle)
         brand_row.addWidget(make_label("F", "BrandMark"))
         brand_text = QVBoxLayout()
         brand_text.setSpacing(1)
@@ -481,6 +489,7 @@ class MainWindow(QMainWindow):
 
         self.pages = QStackedWidget()
         self.nav_buttons = []
+        self.nav_items = []
         self.flowchart = FlowchartStudio()
         self.mindmap = MindMapStudio(database)
         self.notes = NotesEditor(database)
@@ -547,6 +556,7 @@ class MainWindow(QMainWindow):
         self._add_shortcuts()
         self.settings.settings_changed.connect(self._on_setting_changed)
         self._sync_mode_button()
+        self._apply_sidebar_state()
         self._restore_start_page()
 
     def _sync_mode_button(self):
@@ -565,6 +575,35 @@ class MainWindow(QMainWindow):
     def _on_setting_changed(self, key, value):
         if key in ("mode", "*"):
             self._sync_mode_button()
+        if key in ("appearance.theme", "*"):
+            self.setStyleSheet(STYLESHEET + build_stylesheet(
+                self.settings.get("appearance.theme", "system")
+            ))
+        if key in ("workspace.sidebar_collapsed", "*"):
+            self.sidebar_collapsed = bool(self.settings.get("workspace.sidebar_collapsed", False))
+            self._apply_sidebar_state()
+
+    def toggle_sidebar(self):
+        self.sidebar_collapsed = not self.sidebar_collapsed
+        self.settings.set("workspace.sidebar_collapsed", self.sidebar_collapsed)
+        self._apply_sidebar_state()
+
+    def _apply_sidebar_state(self):
+        self.sidebar.setFixedWidth(72 if self.sidebar_collapsed else 238)
+        self.sidebar_toggle.setText("☰")
+        for button, symbol, title in self.nav_items:
+            button.setText(symbol if self.sidebar_collapsed else f"{symbol}    {title}")
+            button.setToolTip(title if self.sidebar_collapsed else "")
+            button.setMinimumHeight(42)
+        for widget in self.sidebar.findChildren(QLabel):
+            if widget.objectName() in {"Brand", "Tagline", "SectionLabel", "FooterTitle", "FooterText"}:
+                widget.setVisible(not self.sidebar_collapsed)
+        footer = self.sidebar.findChild(QFrame, "SidebarFooter")
+        if footer:
+            footer.setVisible(not self.sidebar_collapsed)
+        self.sidebar_toggle.setToolTip(
+            "Expand navigation" if self.sidebar_collapsed else "Collapse navigation"
+        )
 
     def _restore_start_page(self):
         default_page = self.settings.get("general.default_studio", "overview")
@@ -619,6 +658,7 @@ class MainWindow(QMainWindow):
         button.clicked.connect(lambda checked=False, i=index: self.navigate(i))
         side_layout.addWidget(button)
         self.nav_buttons.append(button)
+        self.nav_items.append((button, symbol, title))
 
     def navigate(self, index):
         self.pages.setCurrentIndex(index)
