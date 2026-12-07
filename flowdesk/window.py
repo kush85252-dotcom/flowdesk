@@ -3,7 +3,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-    QPushButton, QStackedWidget, QVBoxLayout, QWidget,
+    QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
 )
 from flowdesk.database import Database
 from flowdesk.settings_manager import SettingsManager
@@ -530,15 +530,17 @@ class MainWindow(QMainWindow):
         self.mode_button.setCheckable(True)
         self.mode_button.toggled.connect(self._set_advanced_mode)
         top_layout.addWidget(self.mode_button)
-        self.add_process_button = make_button("+ Process", "Primary")
-        self.add_process_button.clicked.connect(self.flowchart.add_process)
-        self.add_decision_button = make_button("+ Decision", "Secondary")
-        self.add_decision_button.clicked.connect(self.flowchart.add_decision)
-        self.delete_button = make_button("Delete", "Secondary")
-        self.delete_button.clicked.connect(self.flowchart.delete_selected)
-        for button in (self.add_process_button, self.add_decision_button, self.delete_button):
-            top_layout.addWidget(button)
         content_layout.addWidget(topbar)
+
+        # A fresh, studio-aware tool strip. Its actions are rebuilt whenever
+        # navigation changes, so each editor only exposes relevant commands.
+        self.studio_toolbar = QToolBar("Studio Tools", self)
+        self.studio_toolbar.setObjectName("StudioToolbar")
+        self.studio_toolbar.setMovable(False)
+        self.studio_toolbar.setFloatable(False)
+        self.studio_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self.studio_toolbar.setMinimumHeight(42)
+        content_layout.addWidget(self.studio_toolbar)
         content_layout.addWidget(self.pages, 1)
 
         root_layout.addWidget(sidebar)
@@ -620,15 +622,93 @@ class MainWindow(QMainWindow):
         side_layout.addWidget(button)
         self.nav_buttons.append(button)
 
+    def _add_tool_action(self, text, callback, tooltip=None):
+        action = QAction(text, self)
+        action.setToolTip(tooltip or text)
+        action.triggered.connect(lambda checked=False, fn=callback: fn())
+        self.studio_toolbar.addAction(action)
+        return action
+
+    def _add_tool_separator(self):
+        self.studio_toolbar.addSeparator()
+
+    def _populate_studio_toolbar(self, index):
+        self.studio_toolbar.clear()
+        if index == 1:
+            self._add_tool_action("Select", self.flowchart.select_tool, "Select and move diagram objects")
+            self._add_tool_action(
+                "Move", lambda: self.flowchart.view.setDragMode(
+                    self.flowchart.view.DragMode.ScrollHandDrag
+                ), "Pan around the canvas"
+            )
+            self._add_tool_action("Connect", self.flowchart.toggle_connect, "Create a connector between shapes")
+            self._add_tool_separator()
+            self._add_tool_action("Process", self.flowchart.add_process)
+            self._add_tool_action("Decision", self.flowchart.add_decision)
+            self._add_tool_separator()
+            self._add_tool_action("Undo", self.flowchart.undo)
+            self._add_tool_action("Redo", self.flowchart.redo)
+            self._add_tool_separator()
+            self._add_tool_action("Zoom −", lambda: self.flowchart.view.scale(1 / 1.12, 1 / 1.12))
+            self._add_tool_action("Zoom +", lambda: self.flowchart.view.scale(1.12, 1.12))
+            self._add_tool_action("Fit", self.flowchart.fit_all)
+            self._add_tool_action("Grid", self.flowchart.toggle_grid)
+            self._add_tool_separator()
+            self._add_tool_action("Open", self.flowchart.open_file)
+            self._add_tool_action("Save", self.flowchart.save_file)
+            self._add_tool_action("Export PNG", self.flowchart.export_png)
+        elif index == 2:
+            self._add_tool_action(
+                "Select", lambda: self.mindmap.view.setDragMode(
+                    self.mindmap.view.DragMode.RubberBandDrag
+                ), "Select mind-map nodes"
+            )
+            self._add_tool_action(
+                "Move", lambda: self.mindmap.view.setDragMode(
+                    self.mindmap.view.DragMode.ScrollHandDrag
+                ), "Pan around the mind map"
+            )
+            self._add_tool_separator()
+            self._add_tool_action("Root", self.mindmap.add_root)
+            self._add_tool_action("Child", self.mindmap.add_child)
+            self._add_tool_action("Sibling", self.mindmap.add_sibling)
+            self._add_tool_action("Link", self.mindmap.link_selected)
+            self._add_tool_action("Delete", self.mindmap.delete_selected)
+            self._add_tool_separator()
+            self._add_tool_action("Collapse", self.mindmap.collapse_selected)
+            self._add_tool_action("Expand all", self.mindmap.expand_all)
+            self._add_tool_action("Undo", self.mindmap.undo)
+            self._add_tool_action("Redo", self.mindmap.redo)
+            self._add_tool_action("Fit", self.mindmap.fit_all)
+            self._add_tool_separator()
+            self._add_tool_action("Save", self.mindmap.save_document)
+            self._add_tool_action("Export PNG", self.mindmap.export_png)
+        elif index == 3:
+            self._add_tool_action("Bold", self.notes.bold)
+            self._add_tool_action("Italic", self.notes.italic)
+            self._add_tool_action("Underline", self.notes.underline)
+            self._add_tool_separator()
+            self._add_tool_action("Heading 1", lambda: self.notes.set_heading(1))
+            self._add_tool_action("Heading 2", lambda: self.notes.set_heading(2))
+            self._add_tool_action("Bullets", self.notes.bullets)
+            self._add_tool_separator()
+            self._add_tool_action("New note", self.notes.new)
+            self._add_tool_action("Save note", self.notes.save)
+        elif index == 4:
+            self._add_tool_action("Insert template", self.pseudocode.insert_template)
+            self._add_tool_separator()
+            self._add_tool_action("New draft", self.pseudocode.new)
+            self._add_tool_action("Load latest", self.pseudocode.load)
+            self._add_tool_action("Save draft", self.pseudocode.save)
+
+        self.studio_toolbar.setVisible(1 <= index <= 4)
+
     def navigate(self, index):
         self.pages.setCurrentIndex(index)
         for i, button in enumerate(self.nav_buttons):
             button.setChecked(i == index)
         self.page_label.setText(self.nav_buttons[index].text().split("    ", 1)[-1])
-        visible = index == 1
-        self.add_process_button.setVisible(visible)
-        self.add_decision_button.setVisible(visible)
-        self.delete_button.setVisible(visible)
+        self._populate_studio_toolbar(index)
 
     def _add_shortcuts(self):
         delete_action = QAction(self)
