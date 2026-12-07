@@ -3,7 +3,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-    QGraphicsView, QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
+    QGraphicsView, QInputDialog, QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
 )
 from flowdesk.database import Database
 from flowdesk.settings_manager import SettingsManager
