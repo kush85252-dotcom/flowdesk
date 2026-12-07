@@ -5,6 +5,8 @@ materials are handled separately by platform adapters in a later layer.
 """
 from __future__ import annotations
 
+from PySide6.QtGui import QGuiApplication, QPalette
+
 DARK = {
     "window": "#11151d",
     "surface": "#171e29",
@@ -54,7 +56,10 @@ def resolve_theme(choice: str) -> str:
         return "light"
     if choice == "dark":
         return "dark"
-    # Qt's native palette detection can be refined by the platform adapter.
+    app = QGuiApplication.instance()
+    if app is not None:
+        window_color = app.palette().color(QPalette.ColorRole.Window)
+        return "light" if window_color.lightness() >= 128 else "dark"
     return "dark"
 
 
