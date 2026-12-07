@@ -622,6 +622,14 @@ class MainWindow(QMainWindow):
         side_layout.addWidget(button)
         self.nav_buttons.append(button)
 
+    def _find_note(self):
+        query, accepted = QInputDialog.getText(self, "Find in note", "Text to find:")
+        if accepted and query and not self.notes.editor.find(query):
+            cursor = self.notes.editor.textCursor()
+            cursor.movePosition(cursor.MoveOperation.Start)
+            self.notes.editor.setTextCursor(cursor)
+            self.notes.editor.find(query)
+
     def _add_tool_action(self, text, callback, tooltip=None):
         action = QAction(text, self)
         action.setToolTip(tooltip or text)
@@ -692,9 +700,11 @@ class MainWindow(QMainWindow):
             self._add_tool_action("Heading 2", lambda: self.notes.set_heading(2))
             self._add_tool_action("Bullets", self.notes.bullets)
             self._add_tool_separator()
+            self._add_tool_action("Find", self._find_note)
             self._add_tool_action("New note", self.notes.new)
             self._add_tool_action("Save note", self.notes.save)
         elif index == 4:
+            self.studio_toolbar.addWidget(self.pseudocode.templates)
             self._add_tool_action("Insert template", self.pseudocode.insert_template)
             self._add_tool_separator()
             self._add_tool_action("New draft", self.pseudocode.new)
