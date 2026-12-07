@@ -1,6 +1,6 @@
 """Main Flowdesk window and polished workspace dashboard."""
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtGui import QAction, QFontDatabase, QKeySequence
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
     QPushButton, QStackedWidget, QVBoxLayout, QWidget,
@@ -448,6 +448,7 @@ class MainWindow(QMainWindow):
         self.database = database
         self.settings = settings or SettingsManager(self)
         self.setWindowTitle("Flowdesk")
+        self.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont))
         self.resize(
             self.settings.get("workspace.window_width", 1440),
             self.settings.get("workspace.window_height", 900),
