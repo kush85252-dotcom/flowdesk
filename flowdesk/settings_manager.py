@@ -48,12 +48,15 @@ class SettingsManager(QObject):
 
     settings_changed = Signal(str, object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, config_dir: str | Path | None = None):
         super().__init__(parent)
         config_root = QStandardPaths.writableLocation(
             QStandardPaths.StandardLocation.AppConfigLocation
         )
-        self.directory = Path(config_root) if config_root else Path.home() / ".flowdesk"
+        self.directory = (
+            Path(config_dir) if config_dir is not None
+            else Path(config_root) if config_root else Path.home() / ".flowdesk"
+        )
         self.path = self.directory / "settings.json"
         self._data = copy.deepcopy(DEFAULTS)
         self.load()
