@@ -44,25 +44,25 @@ class SettingsMigrationTests(unittest.TestCase):
         self.assertEqual(saved["schema_version"], 2)
 
     def test_invalid_appearance_values_fall_back_to_defaults(self):
-        config = self.root / "Flowdesk"
-        config.mkdir(parents=True)
+        config = self.root
+        config.mkdir(parents=True, exist_ok=True)
         (config / "settings.json").write_text(json.dumps({
             "schema_version": 2,
             "appearance": {"theme": "neon", "density": "tiny"},
         }), encoding="utf-8")
 
-        settings = SettingsManager()
+        settings = SettingsManager(config_dir=self.root)
 
         self.assertEqual(settings.get("appearance.theme"), "system")
         self.assertEqual(settings.get("appearance.density"), "comfortable")
 
     def test_corrupt_settings_are_preserved_before_defaults_are_written(self):
-        config = self.root / "Flowdesk"
-        config.mkdir(parents=True)
+        config = self.root
+        config.mkdir(parents=True, exist_ok=True)
         path = config / "settings.json"
         path.write_text("{broken", encoding="utf-8")
 
-        settings = SettingsManager()
+        settings = SettingsManager(config_dir=self.root)
 
         self.assertTrue(path.exists())
         self.assertTrue((config / "settings.corrupt.json").exists())
