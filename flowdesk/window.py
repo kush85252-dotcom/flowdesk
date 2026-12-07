@@ -12,6 +12,7 @@ from flowdesk.studios.flowchart import FlowchartStudio
 from flowdesk.studios.editors import NotesEditor, PseudocodeEditor
 from flowdesk.studios.mindmap import MindMapStudio
 from flowdesk.ui.theme import build_stylesheet
+from flowdesk.ui.modern_shell import build_modern_shell_stylesheet
 
 
 STYLESHEET = """
@@ -453,7 +454,7 @@ class MainWindow(QMainWindow):
             self.settings.get("workspace.window_height", 900),
         )
         self.setMinimumSize(760, 560)
-        self.setStyleSheet(STYLESHEET + build_stylesheet(self.settings.get("appearance.theme", "system")))
+        self.setStyleSheet(STYLESHEET + build_stylesheet(self.settings.get("appearance.theme", "system")) + build_modern_shell_stylesheet())
 
         root = QWidget()
         root.setObjectName("Root")
@@ -578,7 +579,7 @@ class MainWindow(QMainWindow):
         if key in ("appearance.theme", "*"):
             self.setStyleSheet(STYLESHEET + build_stylesheet(
                 self.settings.get("appearance.theme", "system")
-            ))
+            ) + build_modern_shell_stylesheet())
         if key in ("workspace.sidebar_collapsed", "*"):
             self.sidebar_collapsed = bool(self.settings.get("workspace.sidebar_collapsed", False))
             self._apply_sidebar_state()
