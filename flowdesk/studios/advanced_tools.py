@@ -36,9 +36,8 @@ def create_advanced_panel(kind, studio):
         count = QLabel("Select shapes to work with multiple items")
         row.addStretch(1)
         row.addWidget(count)
-        studio.scene.selectionChanged.connect(
-            lambda: count.setText(f"{len(studio.scene.selectedItems())} selected item(s)")
-        )
+        studio.selection_count_label = count
+        studio.scene.selectionChanged.connect(studio.update_selection_count)
     elif kind == "mindmap":
         row.addWidget(_button("Find node", studio.find_node))
         row.addWidget(_button("Expand all branches", studio.expand_all))

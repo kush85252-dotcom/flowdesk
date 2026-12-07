@@ -184,35 +184,13 @@ class MindMapStudio(QWidget):
         header.addWidget(self.document_title)
         root.addLayout(header)
 
-        edit_toolbar = QHBoxLayout()
-        edit_toolbar.setSpacing(7)
-        for text, callback in (
-            ("＋ Root", self.add_root),
-            ("＋ Child", self.add_child),
-            ("＋ Sibling", self.add_sibling),
-            ("Link selected", self.link_selected),
-            ("Delete", self.delete_selected),
-            ("Collapse", self.collapse_selected),
-            ("Expand all", self.expand_all),
-        ):
-            edit_toolbar.addWidget(self._button(text, callback, text == "＋ Child"))
-        edit_toolbar.addStretch()
-
-        view_toolbar = QHBoxLayout()
-        view_toolbar.setSpacing(7)
-        self.layout_combo = QComboBox()
+        # The shared application toolbar hosts this studio-specific control.
+        self.layout_combo = QComboBox(self)
+        self.layout_combo.setObjectName("MindMapLayoutSelector")
         self.layout_combo.setMinimumWidth(165)
         self.layout_combo.addItems(["Horizontal tree", "Vertical tree"])
         self.layout_combo.currentIndexChanged.connect(self.apply_layout)
-        view_toolbar.addWidget(self.layout_combo)
-        view_toolbar.addStretch()
-        view_toolbar.addWidget(self._button("Undo", self.undo))
-        view_toolbar.addWidget(self._button("Redo", self.redo))
-        view_toolbar.addWidget(self._button("Fit canvas", self.fit_all))
-        view_toolbar.addWidget(self._button("Export PNG", self.export_png))
-        view_toolbar.addWidget(self._button("Save map", self.save_document, True))
-        root.addLayout(edit_toolbar)
-        root.addLayout(view_toolbar)
+
         self.advanced_panel = create_advanced_panel('mindmap', self)
         root.addWidget(self.advanced_panel)
 

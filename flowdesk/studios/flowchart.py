@@ -2,6 +2,7 @@
 import json
 import math
 from pathlib import Path
+from shiboken6 import isValid
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
@@ -332,13 +333,45 @@ class FlowScene(QGraphicsScene):
 
     def _set_connection_target(self, node):
         for candidate in self._hover_candidates:
-            if candidate is not node and candidate.connection_target:
-                candidate.connection_target = False
-                candidate.update()
-        self._hover_candidates = [node] if node else []
-        if node and not node.connection_target:
-            node.connection_target = True
-            node.update()
+            try:
+                if isValid(candidate) and candidate.scene() is self:
+                    if candidate is not node and candidate.connection_target:
+                        candidate.connection_target = False
+                        candidate.update()
+            except RuntimeError:
+                continue
+
+        try:
+            if node is not None and (not isValid(node) or node.scene() is not self):
+                node = None
+        except RuntimeError:
+            node = None
+        self._hover_candidates = [node] if node is not None else []
+        if node is not None:
+            try:
+                if not node.connection_target:
+                    node.connection_target = True
+                    node.update()
+            except RuntimeError:
+                self._hover_candidates.clear()
+
+    def _reset_interaction_state(self):
+        self._set_connection_target(None)
+        preview = self._drag_connect_preview
+        self._drag_connect_preview = None
+        if preview is not None:
+            try:
+                if isValid(preview) and preview.scene() is self:
+                    self.removeItem(preview)
+            except RuntimeError:
+                pass
+        self._drag_connect_source = None
+        self._drag_connect_port = "auto"
+        self.connect_source = None
+
+    def clear(self):
+        self._reset_interaction_state()
+        super().clear()
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and not self.connect_mode:
@@ -384,10 +417,22 @@ class FlowScene(QGraphicsScene):
         self.node_selected.emit(selected[0] if selected else None)
 
     def mouseMoveEvent(self, event):
-        if self._drag_connect_source and self._drag_connect_preview:
+        source = self._drag_connect_source
+        preview = self._drag_connect_preview
+        if source is not None or preview is not None:
+            try:
+                if (source is None or preview is None or not isValid(source)
+                        or not isValid(preview) or source.scene() is not self
+                        or preview.scene() is not self):
+                    self._reset_interaction_state()
+                    event.accept()
+                    return
+            except RuntimeError:
+                self._reset_interaction_state()
+                event.accept()
+                return
             target = self._node_at(event.scenePos())
-            self._set_connection_target(target if target is not self._drag_connect_source else None)
-            source = self._drag_connect_source
+            self._set_connection_target(target if target is not source else None)
             start = source.mapToScene(source.boundary_point({
                 "north": QPointF(0, -1), "east": QPointF(1, 0),
                 "south": QPointF(0, 1), "west": QPointF(-1, 0),
@@ -410,17 +455,28 @@ class FlowScene(QGraphicsScene):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
-        if self._drag_connect_source:
-            source = self._drag_connect_source
+        source = self._drag_connect_source
+        if source is not None:
+            try:
+                if not isValid(source) or source.scene() is not self:
+                    self._reset_interaction_state()
+                    event.accept()
+                    return
+            except RuntimeError:
+                self._reset_interaction_state()
+                event.accept()
+                return
+
             target = self._node_at(event.scenePos())
-            if self._drag_connect_preview:
-                self.removeItem(self._drag_connect_preview)
-                self._drag_connect_preview = None
-            self._set_connection_target(None)
+            try:
+                if target is not None and (not isValid(target) or target.scene() is not self):
+                    target = None
+            except RuntimeError:
+                target = None
+
             port = self._drag_connect_port
-            self._drag_connect_source = None
-            self._drag_connect_port = "auto"
-            if target and target is not source:
+            self._reset_interaction_state()
+            if target is not None and target is not source:
                 self.connect_dragged.emit(source, target, port)
             event.accept()
             self.edit_committed.emit()
@@ -486,6 +542,15 @@ class FlowchartStudio(QWidget):
     def set_advanced_mode(self, enabled):
         self.advanced_panel.setVisible(bool(enabled))
 
+    def update_selection_count(self):
+        label = getattr(self, "selection_count_label", None)
+        if label is None:
+            return
+        try:
+            label.setText(f"{len(self.scene.selectedItems())} selected item(s)")
+        except RuntimeError:
+            pass
+
     def _button(self, text, callback, primary=False):
         b = QPushButton(text)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -516,26 +581,6 @@ class FlowchartStudio(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 10, 12, 12)
         root.setSpacing(10)
-        toolbar = QHBoxLayout()
-        title = QLabel("FLOWCHART STUDIO")
-        title.setStyleSheet("font-size:11pt;font-weight:800;letter-spacing:1px;color:#dceaff;")
-        toolbar.addWidget(title)
-        toolbar.addSpacing(14)
-        toolbar.addWidget(self._button("Select", self.select_tool))
-        self.connect_button = self._button("↗ Connect", self.toggle_connect, True)
-        toolbar.addWidget(self.connect_button)
-        toolbar.addWidget(self._button("Undo", self.undo))
-        toolbar.addWidget(self._button("Redo", self.redo))
-        toolbar.addStretch()
-        toolbar.addWidget(self._button("−", lambda: self.view.scale(1/1.12, 1/1.12)))
-        toolbar.addWidget(self._button("＋", lambda: self.view.scale(1.12, 1.12)))
-        toolbar.addWidget(self._button("Fit", self.fit_all))
-        self.grid_button = self._button("Grid ✓", self.toggle_grid)
-        toolbar.addWidget(self.grid_button)
-        toolbar.addWidget(self._button("Open", self.open_file))
-        toolbar.addWidget(self._button("Save", self.save_file, True))
-        toolbar.addWidget(self._button("Export PNG", self.export_png))
-        root.addLayout(toolbar)
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
         left = self._panel("SHAPES")
@@ -577,7 +622,7 @@ class FlowchartStudio(QWidget):
         center_layout.addWidget(self.canvas_hint)
         self.scene = FlowScene()
         self.advanced_panel = create_advanced_panel('flowchart', self)
-        root.insertWidget(1, self.advanced_panel)
+        root.addWidget(self.advanced_panel)
         self.view = FlowView(self.scene)
         self.scene.node_selected.connect(self.inspect_item)
         self.scene.edit_committed.connect(self._record_history)
@@ -691,6 +736,7 @@ class FlowchartStudio(QWidget):
         self.canvas_hint.setText("CLICK SOURCE, THEN TARGET" if self.scene.connect_mode else "HOVER A SHAPE  •  DRAG A BLUE ARROW TO CONNECT  •  DRAG BODY TO MOVE")
 
     def select_tool(self):
+        self.view.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
         self.scene.connect_mode = False
         self.scene.connect_source = None
         self.connect_button.setText("↗ Connect")

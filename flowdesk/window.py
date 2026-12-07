@@ -3,7 +3,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-    QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
+    QGraphicsView, QInputDialog, QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
 )
 from flowdesk.database import Database
 from flowdesk.settings_manager import SettingsManager
@@ -622,6 +622,14 @@ class MainWindow(QMainWindow):
         side_layout.addWidget(button)
         self.nav_buttons.append(button)
 
+    def _find_note(self):
+        query, accepted = QInputDialog.getText(self, "Find in note", "Text to find:")
+        if accepted and query and not self.notes.editor.find(query):
+            cursor = self.notes.editor.textCursor()
+            cursor.movePosition(cursor.MoveOperation.Start)
+            self.notes.editor.setTextCursor(cursor)
+            self.notes.editor.find(query)
+
     def _add_tool_action(self, text, callback, tooltip=None):
         action = QAction(text, self)
         action.setToolTip(tooltip or text)
@@ -638,7 +646,7 @@ class MainWindow(QMainWindow):
             self._add_tool_action("Select", self.flowchart.select_tool, "Select and move diagram objects")
             self._add_tool_action(
                 "Move", lambda: self.flowchart.view.setDragMode(
-                    self.flowchart.view.DragMode.ScrollHandDrag
+                    QGraphicsView.DragMode.ScrollHandDrag
                 ), "Pan around the canvas"
             )
             self._add_tool_action("Connect", self.flowchart.toggle_connect, "Create a connector between shapes")
@@ -658,14 +666,15 @@ class MainWindow(QMainWindow):
             self._add_tool_action("Save", self.flowchart.save_file)
             self._add_tool_action("Export PNG", self.flowchart.export_png)
         elif index == 2:
+            self.studio_toolbar.addWidget(self.mindmap.layout_combo)
             self._add_tool_action(
                 "Select", lambda: self.mindmap.view.setDragMode(
-                    self.mindmap.view.DragMode.RubberBandDrag
+                    QGraphicsView.DragMode.RubberBandDrag
                 ), "Select mind-map nodes"
             )
             self._add_tool_action(
                 "Move", lambda: self.mindmap.view.setDragMode(
-                    self.mindmap.view.DragMode.ScrollHandDrag
+                    QGraphicsView.DragMode.ScrollHandDrag
                 ), "Pan around the mind map"
             )
             self._add_tool_separator()
@@ -692,9 +701,11 @@ class MainWindow(QMainWindow):
             self._add_tool_action("Heading 2", lambda: self.notes.set_heading(2))
             self._add_tool_action("Bullets", self.notes.bullets)
             self._add_tool_separator()
+            self._add_tool_action("Find", self._find_note)
             self._add_tool_action("New note", self.notes.new)
             self._add_tool_action("Save note", self.notes.save)
         elif index == 4:
+            self.studio_toolbar.addWidget(self.pseudocode.templates)
             self._add_tool_action("Insert template", self.pseudocode.insert_template)
             self._add_tool_separator()
             self._add_tool_action("New draft", self.pseudocode.new)
