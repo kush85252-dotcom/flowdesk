@@ -691,6 +691,7 @@ class FlowchartStudio(QWidget):
         self.canvas_hint.setText("CLICK SOURCE, THEN TARGET" if self.scene.connect_mode else "HOVER A SHAPE  •  DRAG A BLUE ARROW TO CONNECT  •  DRAG BODY TO MOVE")
 
     def select_tool(self):
+        self.view.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
         self.scene.connect_mode = False
         self.scene.connect_source = None
         self.connect_button.setText("↗ Connect")
