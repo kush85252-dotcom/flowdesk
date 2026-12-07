@@ -23,7 +23,7 @@ class SettingsMigrationTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_schema_v1_preferences_are_preserved_and_migrated(self):
-        config = self.root / "Flowdesk"
+        config = self.root
         config.mkdir(parents=True)
         (config / "settings.json").write_text(json.dumps({
             "schema_version": 1,
