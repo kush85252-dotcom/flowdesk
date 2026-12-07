@@ -3,7 +3,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-    QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
+    QGraphicsView, QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
 )
 from flowdesk.database import Database
 from flowdesk.settings_manager import SettingsManager
@@ -638,7 +638,7 @@ class MainWindow(QMainWindow):
             self._add_tool_action("Select", self.flowchart.select_tool, "Select and move diagram objects")
             self._add_tool_action(
                 "Move", lambda: self.flowchart.view.setDragMode(
-                    self.flowchart.view.DragMode.ScrollHandDrag
+                    QGraphicsView.DragMode.ScrollHandDrag
                 ), "Pan around the canvas"
             )
             self._add_tool_action("Connect", self.flowchart.toggle_connect, "Create a connector between shapes")
@@ -660,12 +660,12 @@ class MainWindow(QMainWindow):
         elif index == 2:
             self._add_tool_action(
                 "Select", lambda: self.mindmap.view.setDragMode(
-                    self.mindmap.view.DragMode.RubberBandDrag
+                    QGraphicsView.DragMode.RubberBandDrag
                 ), "Select mind-map nodes"
             )
             self._add_tool_action(
                 "Move", lambda: self.mindmap.view.setDragMode(
-                    self.mindmap.view.DragMode.ScrollHandDrag
+                    QGraphicsView.DragMode.ScrollHandDrag
                 ), "Pan around the mind map"
             )
             self._add_tool_separator()
