@@ -596,7 +596,9 @@ class MainWindow(QMainWindow):
             button.setToolTip(title if self.sidebar_collapsed else "")
             button.setMinimumHeight(42)
         for widget in self.sidebar.findChildren(QLabel):
-            if widget.objectName() in {"Brand", "Tagline", "SectionLabel", "FooterTitle", "FooterText"}:
+            if widget.objectName() in {
+                "Brand", "BrandMark", "Tagline", "SectionLabel", "FooterTitle", "FooterText"
+            }:
                 widget.setVisible(not self.sidebar_collapsed)
         footer = self.sidebar.findChild(QFrame, "SidebarFooter")
         if footer:
