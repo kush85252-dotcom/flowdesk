@@ -26,6 +26,12 @@ DOCUMENT_PATHS = {
     "flowchart": "workspace/flowchart.json",
     "mindmap": "workspace/mindmap.json",
     "notes": "workspace/notes.json",
+    "research": "workspace/research.json",
+}
+LEGACY_DOCUMENT_PATHS = {
+    "flowchart": "workspace/flowchart.json",
+    "mindmap": "workspace/mindmap.json",
+    "notes": "workspace/notes.json",
     "pseudocode": "workspace/pseudocode.json",
 }
 SUPPORTED_COMPRESSION = {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
@@ -100,7 +106,13 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
             raise ProjectFormatError(f"Project {timestamp_key} timestamp is invalid.") from error
         if parsed.tzinfo is None:
             raise ProjectFormatError(f"Project {timestamp_key} timestamp must include a timezone.")
-    if not isinstance(documents, dict) or set(documents) != set(DOCUMENT_PATHS):
+    if not isinstance(documents, dict):
+        raise ProjectFormatError("Project document index is missing or contains unknown Studios.")
+    if documents == DOCUMENT_PATHS:
+        expected_documents = DOCUMENT_PATHS
+    elif documents == LEGACY_DOCUMENT_PATHS:
+        expected_documents = LEGACY_DOCUMENT_PATHS
+    else:
         raise ProjectFormatError("Project document index is missing or contains unknown Studios.")
     minimum_reader = fmt.get("min_reader_version")
     if not isinstance(minimum_reader, str) or not re.fullmatch(r"1\.\d+\.\d+", minimum_reader):
@@ -120,7 +132,7 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
         raise ProjectFormatError("Optional feature declarations are invalid.")
     if required_features:
         raise ProjectFormatError("This project declares required features not supported by this reader.")
-    for studio, expected_path in DOCUMENT_PATHS.items():
+    for studio, expected_path in expected_documents.items():
         if documents.get(studio) != expected_path:
             raise ProjectFormatError(f"Invalid document path for {studio}.")
     checksums = manifest.get("checksums", {})
@@ -296,7 +308,7 @@ class ProjectArchive:
                     if _sha256(data) != expected:
                         raise ProjectFormatError(f"Checksum mismatch: {name}")
                     entries[name] = data
-                for studio, entry_path in DOCUMENT_PATHS.items():
+                for studio, entry_path in manifest["documents"].items():
                     if entry_path not in entries:
                         raise ProjectFormatError(f"Required Studio document is missing: {studio}")
                     try:
