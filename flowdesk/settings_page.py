@@ -123,15 +123,91 @@ class SettingsPage(QWidget):
     def _add_about_page(self):
         layout = self._page(
             "About",
-            "Flowdesk · Think. Plan. Build."
+            "A little more about your Flowdesk workspace."
         )
-        version = QLabel("Version 0.3.0 · Early development")
-        version.setObjectName("SettingsHint")
-        layout.addWidget(version)
-        local = QLabel("Your settings are stored locally as a readable JSON file.")
-        local.setObjectName("SettingsHint")
-        local.setWordWrap(True)
-        layout.addWidget(local)
+
+        intro = QFrame()
+        intro.setObjectName("Panel")
+        intro_layout = QVBoxLayout(intro)
+        intro_layout.setContentsMargins(20, 18, 20, 18)
+        intro_layout.setSpacing(7)
+
+        name = QLabel("Flowdesk")
+        name.setObjectName("HeroTitle")
+        intro_layout.addWidget(name)
+
+        tagline = QLabel("THINK. PLAN. BUILD.")
+        tagline.setObjectName("Eyebrow")
+        intro_layout.addWidget(tagline)
+
+        summary = QLabel(
+            "Flowdesk is a free, open-source desktop workspace for visual thinking, "
+            "planning, note-taking, and research. Its tools live together in one "
+            "local-first application."
+        )
+        summary.setObjectName("Muted")
+        summary.setWordWrap(True)
+        intro_layout.addWidget(summary)
+        layout.addWidget(intro)
+
+        details = QFrame()
+        details.setObjectName("Panel")
+        details_layout = QVBoxLayout(details)
+        details_layout.setContentsMargins(18, 16, 18, 16)
+        details_layout.setSpacing(9)
+
+        details_title = QLabel("YOUR WORKSPACE")
+        details_title.setObjectName("SettingsTitle")
+        details_layout.addWidget(details_title)
+
+        studios = QLabel(
+            "<b>Flowchart Studio</b> · Build visual processes and diagrams.<br>"
+            "<b>Mind Map Studio</b> · Explore ideas and relationships.<br>"
+            "<b>Notes Studio</b> · Write and organize notes.<br>"
+            "<b>Research Studio</b> · Browse and collect reference sources."
+        )
+        studios.setObjectName("SettingsHint")
+        studios.setWordWrap(True)
+        details_layout.addWidget(studios)
+
+        privacy = QLabel(
+            "Your workspace data and settings are designed to stay on this device. "
+            "Research Studio can connect to websites you choose to visit."
+        )
+        privacy.setObjectName("SettingsHint")
+        privacy.setWordWrap(True)
+        details_layout.addWidget(privacy)
+        layout.addWidget(details)
+
+        info = QFrame()
+        info.setObjectName("Panel")
+        info_layout = QVBoxLayout(info)
+        info_layout.setContentsMargins(18, 16, 18, 16)
+        info_layout.setSpacing(7)
+
+        release = QLabel("VERSION 0.3.0  ·  IN DEVELOPMENT")
+        release.setObjectName("SettingsTitle")
+        info_layout.addWidget(release)
+
+        license_label = QLabel("License: MIT")
+        license_label.setObjectName("SettingsHint")
+        info_layout.addWidget(license_label)
+
+        repository = QLabel(
+            'Source code and updates: '
+            '<a href="https://github.com/kush85252-dotcom/flowdesk">'
+            'github.com/kush85252-dotcom/flowdesk</a>'
+        )
+        repository.setObjectName("SettingsHint")
+        repository.setWordWrap(True)
+        repository.setOpenExternalLinks(True)
+        info_layout.addWidget(repository)
+        layout.addWidget(info)
+
+        settings_title = QLabel("SETTINGS FILE")
+        settings_title.setObjectName("SettingsFieldLabel")
+        layout.addWidget(settings_title)
+
         location = QLabel(str(self.settings.path))
         location.setObjectName("SettingsPath")
         location.setWordWrap(True)
