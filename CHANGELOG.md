@@ -58,7 +58,8 @@ Flowdesk is currently in pre-release development. Entries under **Unreleased** d
 - Refined Flowchart Studio's layout with a shape palette, central canvas, toolbar, and format inspector.
 - Improved Flowchart canvas guidance for the hover-and-drag connection workflow.
 - Persisted the selected source connection direction in saved diagrams.
-- Connected the Advanced Mode tools in each Studio to the global settings value.
+- Connected the supported Studios' Advanced Mode tools to the global settings value.
+- Replaced Pseudocode Studio navigation with Research Studio and retained read compatibility for older `.flowdesk` projects.
 - Updated the README to reflect the current pre-release status and distinguish the standalone diagram format from the native workspace container.
 
 ### Reliability and validation
