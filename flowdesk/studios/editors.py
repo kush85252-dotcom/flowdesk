@@ -16,7 +16,9 @@ class StoreEditor(QWidget):
         super().__init__(); self.db=db; self.resource_id=None
         root=QVBoxLayout(self); root.setContentsMargins(30,26,30,28); root.setSpacing(12)
         h=QLabel(title); h.setObjectName("PageTitle"); root.addWidget(h)
+        self.page_heading = h
         d=QLabel(hint); d.setObjectName("Muted"); root.addWidget(d)
+        self.page_hint = d
         self.title=QLineEdit()
         self.title.setObjectName("DocumentTitle")
         self.title.setPlaceholderText("Give this document a name…")
@@ -81,6 +83,9 @@ class ResearchEditor(StoreEditor):
             "Research Studio",
             "Browse the web inside Flowdesk, collect sources, and keep your findings together.",
         )
+        self.root.setContentsMargins(12, 10, 12, 10)
+        self.root.setSpacing(8)
+        self._browser_focus = False
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search saved sources…")
         self.search.textChanged.connect(self.refresh)
@@ -101,6 +106,7 @@ class ResearchEditor(StoreEditor):
         right.addWidget(self.browser)
 
         details = QWidget()
+        self.details_panel = details
         details.setMinimumHeight(130)
         details_layout = QVBoxLayout(details)
         details_layout.setContentsMargins(8, 8, 0, 0)
@@ -137,10 +143,31 @@ class ResearchEditor(StoreEditor):
         row.addWidget(btn("New source", self.new))
         row.addWidget(btn("Save current page", self.save_current_page))
         row.addWidget(btn("Save source", self.save, True))
+        self.focus_button = btn("Focus browser", self.toggle_browser_focus)
+        row.addWidget(self.focus_button)
         self.root.addLayout(row)
 
         self._visible_rows = []
         self.refresh()
+
+    def toggle_browser_focus(self):
+        self._browser_focus = not self._browser_focus
+        focused = self._browser_focus
+        self.page_heading.setVisible(not focused)
+        self.page_hint.setVisible(not focused)
+        self.title.setVisible(not focused)
+        self.search.setVisible(not focused)
+        self.list.setVisible(not focused)
+        self.details_panel.setVisible(not focused)
+        self.focus_button.setText("Exit browser focus" if focused else "Focus browser")
+        self.status.setVisible(not focused)
+        self.root.setContentsMargins(8, 8, 8, 8) if focused else self.root.setContentsMargins(12, 10, 12, 10)
+        if focused:
+            self.browser.setMinimumHeight(0)
+            self.browser.setFocus()
+        else:
+            self.browser.setMinimumHeight(320)
+            self.list.setMinimumWidth(190)
 
     def refresh(self, _query=None, selected_id=None):
         query = self.search.text().strip().casefold()
