@@ -19,7 +19,8 @@ DEFAULTS = {
     "workspace": {
         "last_page": "overview",
         "window_width": 1440,
-        "window_height": 900
+        "window_height": 900,
+        "compact_navigation": False
     }
 }
 
