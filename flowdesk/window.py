@@ -40,6 +40,11 @@ QPushButton#NavButton:hover { background: #1a2940; color: #edf4ff; }
 QPushButton#NavButton:checked {
     background: #1c3454; color: #8db9ff; border: 1px solid #294b76;
 }
+QPushButton#NavButton[compactNavigation="true"] {
+    padding: 7px 9px;
+    font-size: 10px;
+    border-radius: 7px;
+}
 QFrame#SidebarFooter {
     background: #142238; border: 1px solid #263b59; border-radius: 12px;
 }
@@ -545,6 +550,7 @@ class MainWindow(QMainWindow):
         self._add_shortcuts()
         self.settings.settings_changed.connect(self._on_setting_changed)
         self._sync_mode_button()
+        self._apply_compact_navigation()
         self._restore_start_page()
 
     def _sync_mode_button(self):
@@ -556,6 +562,15 @@ class MainWindow(QMainWindow):
         for studio in (self.flowchart, self.mindmap, self.notes, self.research):
             studio.set_advanced_mode(advanced)
 
+    def _apply_compact_navigation(self):
+        compact = self.settings.get("workspace.compact_navigation", False)
+        for button in self.nav_buttons:
+            button.setProperty("compactNavigation", compact)
+            style = button.style()
+            style.unpolish(button)
+            style.polish(button)
+            button.update()
+
     def _set_advanced_mode(self, enabled):
         self.settings.set("mode", "advanced" if enabled else "standard")
         self._sync_mode_button()
@@ -563,6 +578,8 @@ class MainWindow(QMainWindow):
     def _on_setting_changed(self, key, value):
         if key in ("mode", "*"):
             self._sync_mode_button()
+        if key in ("workspace.compact_navigation", "*"):
+            self._apply_compact_navigation()
 
     def _restore_start_page(self):
         default_page = self.settings.get("general.default_studio", "overview")
