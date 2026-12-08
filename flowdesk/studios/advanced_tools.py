@@ -81,3 +81,5 @@ def create_advanced_panel(kind, studio):
         row.addWidget(_button("Export Markdown", export_markdown))
         row.addStretch(1)
         row.addWidget(QLabel("Live document tools"))
+
+    return panel
