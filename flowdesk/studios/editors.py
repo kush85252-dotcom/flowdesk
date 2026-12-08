@@ -162,6 +162,8 @@ class ResearchEditor(StoreEditor):
 
     def new(self):
         self.resource_id = None
+        self.search.clear()
+        self.list.setCurrentRow(-1)
         self.list.clearSelection()
         self.title.clear()
         self.url.clear()
