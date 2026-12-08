@@ -114,22 +114,6 @@ class SettingsPage(QWidget):
         info.setWordWrap(True)
         layout.addWidget(info)
 
-        self.compact_navigation_check = QCheckBox("Use compact studio navigation")
-        self.compact_navigation_check.setChecked(
-            self.settings.get("workspace.compact_navigation", False)
-        )
-        self.compact_navigation_check.toggled.connect(
-            lambda enabled: self.settings.set("workspace.compact_navigation", enabled)
-        )
-        layout.addWidget(self.compact_navigation_check)
-        compact_hint = QLabel(
-            "Reduces studio-name text size and navigation button height and padding "
-            "to give the workspace more room."
-        )
-        compact_hint.setObjectName("SettingsHint")
-        compact_hint.setWordWrap(True)
-        layout.addWidget(compact_hint)
-
         reset = QPushButton("Reset all settings")
         reset.setObjectName("Secondary")
         reset.clicked.connect(self._reset_settings)
@@ -178,12 +162,6 @@ class SettingsPage(QWidget):
             self.restore_check.setChecked(
                 self.settings.get("general.restore_last_session", True)
             )
-        if key in ("workspace.compact_navigation", "*"):
-            blocked = self.compact_navigation_check.blockSignals(True)
-            self.compact_navigation_check.setChecked(
-                self.settings.get("workspace.compact_navigation", False)
-            )
-            self.compact_navigation_check.blockSignals(blocked)
 
     def _reset_settings(self):
         answer = QMessageBox.question(
