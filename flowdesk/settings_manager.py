@@ -96,6 +96,10 @@ class SettingsManager(QObject):
             merged = copy.deepcopy(DEFAULTS)
         if merged["mode"] not in ("standard", "advanced"):
             merged["mode"] = "standard"
+        if merged["general"]["default_studio"] == "pseudocode":
+            merged["general"]["default_studio"] = "research"
+        if merged["workspace"]["last_page"] == "pseudocode":
+            merged["workspace"]["last_page"] = "research"
         if merged["general"]["default_studio"] not in VALID_PAGES:
             merged["general"]["default_studio"] = "overview"
         if merged["workspace"]["last_page"] not in VALID_PAGES:
