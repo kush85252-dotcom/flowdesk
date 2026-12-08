@@ -14,7 +14,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Flowdesk")
     app.setOrganizationName("Ternel Studios")
-    app.setApplicationVersion("0.3.0")
+    app.setApplicationVersion("1.1")
 
     log_path = configure_logging()
     install_exception_hooks()

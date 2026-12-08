@@ -33,6 +33,11 @@ jobs:
       - name: Compile Python files
         run: python -m compileall -q .
 
+      - name: Verify embedded browser imports
+        run: |
+          python -c "from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile"
+          python -c "from PySide6.QtWebEngineWidgets import QWebEngineView"
+
       - name: Verify test directory
         run: |
           if (!(Test-Path "tests")) {

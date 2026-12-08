@@ -2,7 +2,7 @@
 
 **Think. Plan. Build.**
 
-Flowdesk is a local-first Windows desktop workspace for visual thinking, planning, note-taking, and algorithm design. It brings four focused Studios together in one PySide6 application.
+Flowdesk is a local-first Windows desktop workspace for visual thinking, planning, note-taking, and research. It brings four focused Studios together in one PySide6 application.
 
 
 ## badges 
@@ -69,22 +69,27 @@ Write and format notes in the built-in editor.
 
 **Advanced Mode** adds live word and character counts, find-in-note, and Markdown export.
 
-### Pseudocode Studio
+### Research Studio
 
-Draft structured algorithms with reusable templates.
+Collect and organize useful sources in a local reference library.
 
-- Insert templates for algorithms, conditionals, loops, and functions.
-- Edit and save pseudocode locally.
-- Work in a dedicated plain-text editor.
+- Browse websites inside Flowdesk using the embedded Qt WebEngine browser.
+- Use multiple browser tabs, an address bar, back/forward navigation, reload, and a blank home page.
+- Open saved sources inside Research Studio by selecting them from the library.
+- Save the current browser page into the source library with its page title and address.
+- Keep your own notes alongside each source.
+- Search saved sources by title, URL, or notes.
+- Keep source records in the local SQLite database. Browser cookies, cache, and site storage use an ephemeral profile and are not retained between Flowdesk sessions.
+- Choose where downloaded files are saved through the normal Save dialog.
 
-**Advanced Mode** adds configurable 2-, 4-, or 8-space indentation, whitespace normalization, and a lightweight control-block structure checker. The checker is a diagnostic aid, not a complete pseudocode parser or execution engine.
+Richer source capture, deterministic local summaries, and connections to Notes, Mind Map, and Flowchart remain planned work.
 
 ## Standard and Advanced modes
 
 Flowdesk has a global mode switch shared by all four Studios.
 
 - **Standard Mode** keeps the workspace focused on everyday editing.
-- **Advanced Mode** reveals additional tools in each Studio.
+- **Advanced Mode** reveals additional tools in Studios that provide an advanced tool panel.
 
 The Settings page includes global mode selection, default Studio selection, last-session restoration, workspace preferences, and reset-to-defaults. Settings are stored locally as JSON in the operating system's application configuration directory.
 
@@ -101,7 +106,7 @@ MyProject.flowdesk
 │   ├── flowchart.json
 │   ├── mindmap.json
 │   ├── notes.json
-│   └── pseudocode.json
+│   └── research.json
 ├── assets/
 └── extensions/
 ```
@@ -110,13 +115,15 @@ The archive implementation in `flowdesk/project_format/` includes ZIP reading an
 
 **Integration status:** the archive implementation has automated test coverage for archive round-tripping, embedded assets, integrity checks, and rejection of invalid archives. The complete user-facing `.flowdesk` workflow, including reliable data integration across all four Studios, still requires end-to-end application testing before V1.
 
+**Compatibility:** older `.flowdesk` projects containing `workspace/pseudocode.json` remain readable. New projects use `workspace/research.json`.
+
 **Important distinction:** `.fdflow` is the standalone Flowchart diagram format. `.flowdesk` is the whole-workspace project container. They are separate formats and are not interchangeable.
 
 ## V1 release goals
 
 The first stable release aims to deliver:
 
-1. Four coherent, usable Studios: Flowchart, Mind Map, Notes, and Pseudocode.
+1. Four coherent, usable Studios: Flowchart, Mind Map, Notes, and Research.
 2. Consistent Standard and Advanced modes with working tools.
 3. A complete and dependable native `.flowdesk` project workflow.
 4. Clear document handling, export options, and safe error handling.
@@ -124,7 +131,7 @@ The first stable release aims to deliver:
 6. A dependable Windows launch and packaging experience.
 7. Documentation that matches the shipped application.
 
-V1 is focused on a local desktop workflow. Cloud synchronization, real-time collaboration, user accounts, AI features, team management, and pseudocode execution are outside its current scope.
+V1 is focused on a local desktop workflow. Cloud synchronization, real-time collaboration, user accounts, AI features, and team management are outside its current scope.
 
 ## Roadmap
 
@@ -139,7 +146,7 @@ The guiding priority is to build a dependable, connected local workspace before 
 Turn Flowdesk from a collection of separate tools into a connected workspace.
 
 - Introduce **Overview** as the default landing screen, giving users a clear starting point for their work.
-- Replace Pseudocode Studio in the product direction with **Research Studio**.
+- Replace Pseudocode Studio with **Research Studio**.
 - Build Research Studio around an in-app browser and a workspace for collecting and organizing research sources.
 - Support source capture and user-controlled organization of research material.
 - Add concise, deterministic summaries that work locally without depending on AI services or cloud processing.
@@ -239,7 +246,7 @@ Flowdesk will prioritize, in order:
 4. V1 testing, packaging, and documentation.
 5. Maintenance and carefully evaluated extensibility.
 
-The core application is intended to remain local-first and usable offline. Research summaries are planned as deterministic, local functionality, not as a dependency on AI services or cloud processing. Cloud synchronization, real-time collaboration, user accounts, team management, and pseudocode execution are not part of the current product direction.
+The core application is intended to remain local-first and usable offline. Research summaries are planned as deterministic, local functionality, not as a dependency on AI services or cloud processing. Cloud synchronization, real-time collaboration, user accounts, and team management are not part of the current product direction.
 
 No dates are committed to future phases.
 ---
@@ -261,6 +268,7 @@ python main.py
 |---|---|
 | Language | Python |
 | Desktop GUI | PySide6 |
+| Embedded browser | Qt WebEngine (PySide6-WebEngine) |
 | Local database | SQLite |
 | Settings | JSON |
 | Standalone diagram format | JSON / `.fdflow` |

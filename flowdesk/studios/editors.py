@@ -2,9 +2,10 @@
 import json, re, uuid
 from pathlib import Path
 from PySide6.QtCore import Qt, QRegularExpression, QUrl
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat
+from PySide6.QtGui import QAction, QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat
 from flowdesk.studios.advanced_tools import create_advanced_panel
-from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QTextEdit,QPlainTextEdit,QToolBar,QMessageBox,QFileDialog,QTabWidget,QPushButton,QListWidget,QSplitter,QFormLayout,QInputDialog,QComboBox)
+from flowdesk.studios.research_browser import ResearchBrowser
+from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QTextEdit,QPlainTextEdit,QToolBar,QMessageBox,QFileDialog,QTabWidget,QPushButton,QListWidget,QSplitter,QFormLayout,QInputDialog)
 
 def btn(text, slot, primary=False):
     b=QPushButton(text); b.setObjectName("Primary" if primary else "Secondary"); b.clicked.connect(slot); return b
@@ -15,7 +16,9 @@ class StoreEditor(QWidget):
         super().__init__(); self.db=db; self.resource_id=None
         root=QVBoxLayout(self); root.setContentsMargins(30,26,30,28); root.setSpacing(12)
         h=QLabel(title); h.setObjectName("PageTitle"); root.addWidget(h)
+        self.page_heading = h
         d=QLabel(hint); d.setObjectName("Muted"); root.addWidget(d)
+        self.page_hint = d
         self.title=QLineEdit()
         self.title.setObjectName("DocumentTitle")
         self.title.setPlaceholderText("Give this document a name…")
@@ -70,74 +73,185 @@ class NotesEditor(StoreEditor):
     def save(self): self.save_data(self.editor.toHtml())
 
 class ResearchEditor(StoreEditor):
-    kind="research-source"
-    def __init__(self,db):
-        super().__init__(db,"Research Center","Keep source links, reference details, and your own findings together.")
-        split=QSplitter(); self.list=QListWidget(); self.list.currentRowChanged.connect(self.select); split.addWidget(self.list)
-        formhost=QWidget(); form=QFormLayout(formhost); self.source=QLineEdit(); self.url=QLineEdit(); self.url.setPlaceholderText("https://…"); self.notes=QTextEdit()
-        form.addRow("Source title",self.source); form.addRow("URL",self.url); form.addRow("Notes",self.notes); split.addWidget(formhost); self.root.addWidget(split,1)
-        row=QHBoxLayout(); row.addWidget(self.status); row.addStretch()
-        row.addWidget(btn("New source",self.new)); row.addWidget(btn("Open URL",self.open_url)); row.addWidget(btn("Save source",self.save,True)); self.root.addLayout(row)
-        self.refresh()
-    def refresh(self):
-        self._rows=self.rows(); self.list.clear()
-        for r in self._rows: self.list.addItem(r["title"])
-        if self._rows: self.list.setCurrentRow(0)
-    def select(self,i):
-        if 0<=i<len(getattr(self,"_rows",[])):
-            r=self._rows[i]; self.resource_id=r["id"]; self.title.setText(r["title"])
-            try: d=json.loads(r["content"])
-            except ValueError: d={}
-            self.source.setText(d.get("source","")); self.url.setText(d.get("url","")); self.notes.setPlainText(d.get("notes",""))
-    def new(self):
-        self.resource_id=None; self.title.clear(); self.source.clear(); self.url.clear(); self.notes.clear(); self.status.setText("New source")
-    def save(self):
-        title=self.source.text().strip() or "Untitled source"; self.title.setText(title)
-        self.save_data(json.dumps({"source":title,"url":self.url.text().strip(),"notes":self.notes.toPlainText()},ensure_ascii=False)); self.refresh()
-    def open_url(self):
-        u=self.url.text().strip()
-        if u:
-            if not u.lower().startswith(("http://","https://")): u="https://"+u
-            QDesktopServices.openUrl(QUrl(u))
+    """Research library paired with a real embedded web browser."""
 
-class PseudocodeEditor(StoreEditor):
-    kind="pseudocode"
-    DEFAULT_TEMPLATE = "ALGORITHM: Name\nINPUT: \nOUTPUT: \n\nBEGIN\n    // Write your steps here\nEND"
-    def __init__(self,db):
-        super().__init__(db,"Pseudocode Studio","Write structured algorithms with reusable templates.")
-        self.templates = QComboBox(self)
-        self.templates.setObjectName("PseudocodeTemplateSelector")
-        self.templates.addItems(["Algorithm", "If / Else", "Loop", "Function"])
-        self.templates.setToolTip("Choose a pseudocode template")
-        self.editor=QPlainTextEdit()
-        self.editor.setObjectName("PseudocodeEditor")
-        self.editor.setPlaceholderText("ALGORITHM: Name\nINPUT: …\nOUTPUT: …\n\nBEGIN\n    // Write your steps here\nEND")
-        f=QFont("Cascadia Code", 10)
-        f.setStyleHint(QFont.StyleHint.Monospace)
-        self.editor.setFont(f)
-        self.editor.setTabStopDistance(self.editor.fontMetrics().horizontalAdvance("    "))
-        self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
-        self.root.addWidget(self.editor,1)
-        self.advanced_panel=create_advanced_panel('pseudocode',self)
-        self.root.addWidget(self.advanced_panel)
-        row=QHBoxLayout(); row.addWidget(self.status); row.addStretch(); row.addWidget(btn("New",self.new)); row.addWidget(btn("Load latest",self.load)); row.addWidget(btn("Save draft",self.save,True)); self.root.addLayout(row)
-        data=self.latest()
-        if data is not None and data.strip():
-            self.editor.setPlainText(data)
+    kind = "research-source"
+
+    def __init__(self, db):
+        super().__init__(
+            db,
+            "Research Studio",
+            "Browse the web inside Flowdesk, collect sources, and keep your findings together.",
+        )
+        self.root.setContentsMargins(12, 10, 12, 10)
+        self.root.setSpacing(8)
+        self._browser_focus = False
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search saved sources…")
+        self.search.textChanged.connect(self.refresh)
+        self.root.addWidget(self.search)
+
+        workspace = QSplitter(Qt.Orientation.Horizontal)
+        self.list = QListWidget()
+        self.list.setMinimumWidth(190)
+        self.list.currentRowChanged.connect(self.select)
+        workspace.addWidget(self.list)
+
+        right = QSplitter(Qt.Orientation.Vertical)
+        right.setChildrenCollapsible(False)
+        right.setHandleWidth(8)
+
+        self.browser = ResearchBrowser()
+        self.browser.setMinimumHeight(320)
+        right.addWidget(self.browser)
+
+        details = QWidget()
+        self.details_panel = details
+        details.setMinimumHeight(130)
+        details_layout = QVBoxLayout(details)
+        details_layout.setContentsMargins(8, 8, 0, 0)
+        form = QFormLayout()
+        self.url = QLineEdit()
+        self.url.setPlaceholderText("Page address")
+        self.notes = QTextEdit()
+        self.notes.setPlaceholderText(
+            "Your findings, key points, questions, and useful excerpts…"
+        )
+        form.addRow("Source URL", self.url)
+        details_layout.addLayout(form)
+        details_layout.addWidget(QLabel("Your notes"))
+        details_layout.addWidget(self.notes, 1)
+        right.addWidget(details)
+        right.setStretchFactor(0, 5)
+        right.setStretchFactor(1, 1)
+        right.setCollapsible(0, False)
+        right.setCollapsible(1, True)
+        right.setSizes([760, 150])
+
+        workspace.addWidget(right)
+        workspace.setStretchFactor(0, 1)
+        workspace.setStretchFactor(1, 4)
+        workspace.setChildrenCollapsible(False)
+        workspace.setCollapsible(0, False)
+        workspace.setCollapsible(1, False)
+        workspace.setMinimumHeight(500)
+        self.root.addWidget(workspace, 1)
+
+        row = QHBoxLayout()
+        row.addWidget(self.status)
+        row.addStretch()
+        row.addWidget(btn("New source", self.new))
+        row.addWidget(btn("Save current page", self.save_current_page))
+        row.addWidget(btn("Save source", self.save, True))
+        self.focus_button = btn("Focus browser", self.toggle_browser_focus)
+        row.addWidget(self.focus_button)
+        self.root.addLayout(row)
+
+        self._visible_rows = []
+        self.refresh()
+
+    def toggle_browser_focus(self):
+        self._browser_focus = not self._browser_focus
+        focused = self._browser_focus
+        self.page_heading.setVisible(not focused)
+        self.page_hint.setVisible(not focused)
+        self.title.setVisible(not focused)
+        self.search.setVisible(not focused)
+        self.list.setVisible(not focused)
+        self.details_panel.setVisible(not focused)
+        self.focus_button.setText("Exit browser focus" if focused else "Focus browser")
+        self.status.setVisible(not focused)
+        self.root.setContentsMargins(8, 8, 8, 8) if focused else self.root.setContentsMargins(12, 10, 12, 10)
+        if focused:
+            self.browser.setMinimumHeight(0)
+            self.browser.setFocus()
         else:
-            self.editor.setPlainText(self.DEFAULT_TEMPLATE)
+            self.browser.setMinimumHeight(320)
+            self.list.setMinimumWidth(190)
+
+    def refresh(self, _query=None, selected_id=None):
+        query = self.search.text().strip().casefold()
+        self._visible_rows = []
+        self.list.blockSignals(True)
+        self.list.clear()
+        for record in self.rows():
+            try:
+                data = json.loads(record["content"])
+            except (TypeError, ValueError):
+                data = {}
+            searchable = " ".join((
+                record["title"] or "",
+                data.get("url", ""),
+                data.get("notes", ""),
+            )).casefold()
+            if query and query not in searchable:
+                continue
+            self._visible_rows.append(record)
+            self.list.addItem(record["title"])
+        target = next(
+            (i for i, record in enumerate(self._visible_rows)
+             if record["id"] == selected_id),
+            0 if self._visible_rows else -1,
+        )
+        self.list.setCurrentRow(target)
+        self.list.blockSignals(False)
+        if target >= 0:
+            self.select(target)
+        elif not self._visible_rows:
+            self.resource_id = None
+            self.title.clear()
+            self.url.clear()
+            self.notes.clear()
+
+    def select(self, index):
+        if not 0 <= index < len(self._visible_rows):
+            return
+        record = self._visible_rows[index]
+        self.resource_id = record["id"]
+        self.title.setText(record["title"])
+        try:
+            data = json.loads(record["content"])
+        except (TypeError, ValueError):
+            data = {}
+        source_url = data.get("url", "")
+        self.url.setText(source_url)
+        self.notes.setPlainText(data.get("notes", ""))
+        if source_url:
+            self.browser.load_url(source_url)
+
     def new(self):
-        self.resource_id=None
+        self.resource_id = None
+        self.search.clear()
+        self.list.setCurrentRow(-1)
+        self.list.clearSelection()
         self.title.clear()
-        self.editor.setPlainText(self.DEFAULT_TEMPLATE)
-        self.status.setText("New pseudocode draft")
-    def insert_template(self):
-        t={"Algorithm":"ALGORITHM: Name\nINPUT: \nOUTPUT: \n\nBEGIN\n    \nEND","If / Else":"IF condition THEN\n    \nELSE\n    \nEND IF","Loop":"FOR each item IN collection DO\n    \nEND FOR","Function":"FUNCTION name(parameters)\n    \n    RETURN result\nEND FUNCTION"}.get(self.templates.currentText())
-        if t: self.editor.insertPlainText(t)
-    def load(self):
-        d=self.latest()
-        if d is not None: self.editor.setPlainText(d)
-    def save(self): self.save_data(self.editor.toPlainText())
+        self.url.clear()
+        self.notes.clear()
+        self.status.setText("New research source")
+        self.title.setFocus()
+
+    def save(self):
+        source_title = self.title.text().strip() or "Untitled source"
+        self.title.setText(source_title)
+        self.save_data(json.dumps({
+            "url": self.url.text().strip(),
+            "notes": self.notes.toPlainText(),
+        }, ensure_ascii=False))
+        self.refresh(selected_id=self.resource_id)
+
+    def save_current_page(self):
+        current_url = self.browser.current_url()
+        if not current_url or current_url == "about:blank":
+            QMessageBox.information(
+                self, "Save current page", "Open a website before saving it as a source."
+            )
+            return
+        self.url.setText(current_url)
+        page_title = self.browser.current_title().strip()
+        if page_title:
+            self.title.setText(page_title)
+        self.save()
+
 
 class PythonHighlighter(QSyntaxHighlighter):
     def __init__(self,doc):
