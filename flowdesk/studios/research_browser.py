@@ -254,7 +254,7 @@ class ResearchBrowser(QWidget):
         return "" if not view else view.title()
 
     def _handle_download(self, download):
-        suggested = download.downloadFileName() or "download"
+        suggested = Path(download.downloadFileName() or "download").name
         path, _ = QFileDialog.getSaveFileName(
             self, "Save download", str(Path.home() / suggested)
         )
