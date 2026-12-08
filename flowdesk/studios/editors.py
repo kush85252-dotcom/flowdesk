@@ -93,14 +93,18 @@ class ResearchEditor(StoreEditor):
         workspace.addWidget(self.list)
 
         right = QSplitter(Qt.Orientation.Vertical)
+        right.setChildrenCollapsible(False)
+        right.setHandleWidth(8)
+
         self.browser = ResearchBrowser()
+        self.browser.setMinimumHeight(280)
         right.addWidget(self.browser)
 
         details = QWidget()
+        details.setMinimumHeight(210)
         details_layout = QVBoxLayout(details)
-        details_layout.setContentsMargins(8, 4, 0, 0)
+        details_layout.setContentsMargins(8, 8, 0, 0)
         form = QFormLayout()
-        form.addRow("Source title", self.title)
         self.url = QLineEdit()
         self.url.setPlaceholderText("Page address")
         self.notes = QTextEdit()
@@ -114,10 +118,17 @@ class ResearchEditor(StoreEditor):
         right.addWidget(details)
         right.setStretchFactor(0, 3)
         right.setStretchFactor(1, 2)
+        right.setCollapsible(0, False)
+        right.setCollapsible(1, False)
+        right.setSizes([620, 250])
 
         workspace.addWidget(right)
         workspace.setStretchFactor(0, 1)
         workspace.setStretchFactor(1, 4)
+        workspace.setChildrenCollapsible(False)
+        workspace.setCollapsible(0, False)
+        workspace.setCollapsible(1, False)
+        workspace.setMinimumHeight(500)
         self.root.addWidget(workspace, 1)
 
         row = QHBoxLayout()
