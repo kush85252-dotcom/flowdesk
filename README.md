@@ -6,7 +6,6 @@ Flowdesk is a local-first Windows desktop workspace for visual thinking, plannin
 
 
 ## badges 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/kush85252-dotcom/flowdesk)
 [![CodeQL Security Analysis](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml/badge.svg)](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml)
 ## project status
 **In development · Target version: 1.0.0 · Pre-release**
