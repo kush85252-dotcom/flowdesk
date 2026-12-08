@@ -46,7 +46,11 @@ Flowdesk is currently in pre-release development. Entries under **Unreleased** d
 - Connected the existing local source library to the main workspace.
 - Added source-title, URL, and notes editing with local SQLite persistence.
 - Added source search across titles, URLs, and saved notes.
-- Added URL validation before opening a source in the system browser.
+- Added a tabbed in-app browser with address entry, back/forward navigation, reload, and a blank home page.
+- Added saving the current browser page to the local source library.
+- Added in-app navigation when opening saved research sources.
+- Added download prompts and an ephemeral browser profile that does not retain cookies, cache, or site storage between sessions.
+- Added HTTP/HTTPS-only top-level navigation validation.
 
 #### Native project format
 - Added the Flowdesk File Format (FFX) archive foundation for the `.flowdesk` extension.
