@@ -6,6 +6,9 @@ Flowdesk is currently in pre-release development. Entries under **Unreleased** d
 
 ## [Unreleased]
 
+### Version
+- Updated the documented current development version to 1.1.
+
 ### Added
 
 #### Workspace and settings
@@ -46,7 +49,8 @@ Flowdesk is currently in pre-release development. Entries under **Unreleased** d
 - Connected the existing local source library to the main workspace.
 - Added source-title, URL, and notes editing with local SQLite persistence.
 - Added source search across titles, URLs, and saved notes.
-- Added a tabbed in-app browser with address entry, back/forward navigation, reload, and a blank home page.
+- Added a tabbed in-app browser with address entry, back/forward navigation, reload, and Google as the default home page.
+- Added Browser Focus mode to hide surrounding Research Studio panels and maximize the browser workspace, with a toggle to restore the full layout.
 - Added saving the current browser page to the local source library.
 - Added in-app navigation when opening saved research sources.
 - Added download prompts and an ephemeral browser profile that does not retain cookies, cache, or site storage between sessions.
