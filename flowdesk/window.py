@@ -9,7 +9,7 @@ from flowdesk.database import Database
 from flowdesk.settings_manager import SettingsManager
 from flowdesk.settings_page import SettingsPage
 from flowdesk.studios.flowchart import FlowchartStudio
-from flowdesk.studios.editors import NotesEditor, PseudocodeEditor
+from flowdesk.studios.editors import NotesEditor, ResearchEditor
 from flowdesk.studios.mindmap import MindMapStudio
 
 
@@ -169,7 +169,7 @@ QDialog, QDialog QWidget {
 }
 \nQScrollArea { border: 0; background: transparent; }
 
-/* Shared dark controls used by Notes, Mind Map and Pseudocode Studios. */
+/* Shared dark controls used by the workspace editors. */
 QLineEdit, QTextEdit, QPlainTextEdit, QListWidget, QComboBox {
     background: #0b1523;
     color: #e7edf7;
@@ -349,7 +349,7 @@ class StudioCard(QFrame):
 
 
 class HomePage(QWidget):
-    def __init__(self, open_flowchart, open_mindmap, open_notes, open_pseudocode):
+    def __init__(self, open_flowchart, open_mindmap, open_notes, open_research):
         super().__init__()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(30, 27, 30, 28)
@@ -410,7 +410,7 @@ class HomePage(QWidget):
         cards.addWidget(StudioCard("⌘", "Flowchart Studio", "Build visual processes with editable shapes and connectors.", "Open flowcharts  →", open_flowchart), 0, 0)
         cards.addWidget(StudioCard("◎", "Mind Map Studio", "Explore ideas with branches, relationships, and flexible layouts.", "Open mind maps  →", open_mindmap), 0, 1)
         cards.addWidget(StudioCard("▤", "Notes Studio", "Write and organize rich-text notes stored locally.", "Open notes  →", open_notes), 1, 0)
-        cards.addWidget(StudioCard("⌗", "Pseudocode Studio", "Draft structured algorithms with reusable templates.", "Open pseudocode  →", open_pseudocode), 1, 1)
+        cards.addWidget(StudioCard("⌕", "Research Studio", "Collect sources, keep reference notes, and organize what you discover.", "Open research  →", open_research), 1, 1)
         outer.addLayout(cards)
         outer.addStretch(1)
 
@@ -489,14 +489,14 @@ class MainWindow(QMainWindow):
         self.flowchart = FlowchartStudio()
         self.mindmap = MindMapStudio(database)
         self.notes = NotesEditor(database)
-        self.pseudocode = PseudocodeEditor(database)
+        self.research = ResearchEditor(database)
         self.settings_page = SettingsPage(self.settings)
         self.settings_page.advanced_mode_changed.connect(self._set_advanced_mode)
         self._add_nav("⌂", "Overview", side, self._make_home())
         self._add_nav("◇", "Flowchart Studio", side, self.flowchart)
         self._add_nav("◎", "Mind Map Studio", side, self.mindmap)
         self._add_nav("▤", "Notes Studio", side, self.notes)
-        self._add_nav("⌗", "Pseudocode Studio", side, self.pseudocode)
+        self._add_nav("⌕", "Research Studio", side, self.research)
         self._add_nav("⚙", "Settings", side, self.settings_page)
         side.addStretch()
 
@@ -562,7 +562,7 @@ class MainWindow(QMainWindow):
         self.mode_button.setChecked(advanced)
         self.mode_button.setText("Advanced Mode" if advanced else "Standard Mode")
         self.mode_button.blockSignals(blocked)
-        for studio in (self.flowchart, self.mindmap, self.notes, self.pseudocode):
+        for studio in (self.flowchart, self.mindmap, self.notes, self.research):
             studio.set_advanced_mode(advanced)
 
     def _set_advanced_mode(self, enabled):
@@ -581,12 +581,12 @@ class MainWindow(QMainWindow):
             page = default_page
         indexes = {
             "overview": 0, "flowchart": 1, "mindmap": 2,
-            "notes": 3, "pseudocode": 4, "settings": 5,
+            "notes": 3, "research": 4, "settings": 5,
         }
         self.navigate(indexes.get(page, 0))
 
     def closeEvent(self, event):
-        page_keys = ["overview", "flowchart", "mindmap", "notes", "pseudocode", "settings"]
+        page_keys = ["overview", "flowchart", "mindmap", "notes", "research", "settings"]
         index = self.pages.currentIndex()
         if 0 <= index < len(page_keys):
             self.settings.set("workspace.last_page", page_keys[index])
@@ -611,7 +611,7 @@ class MainWindow(QMainWindow):
             "mind map": 2,
             "mindmap": 2,
             "notes": 3,
-            "pseudocode": 4,
+            "research": 4,
             "settings": 5,
         }
         if query in choices:
@@ -710,12 +710,9 @@ class MainWindow(QMainWindow):
             self._add_tool_action("New note", self.notes.new)
             self._add_tool_action("Save note", self.notes.save)
         elif index == 4:
-            self.studio_toolbar.addWidget(self.pseudocode.templates)
-            self._add_tool_action("Insert template", self.pseudocode.insert_template)
-            self._add_tool_separator()
-            self._add_tool_action("New draft", self.pseudocode.new)
-            self._add_tool_action("Load latest", self.pseudocode.load)
-            self._add_tool_action("Save draft", self.pseudocode.save)
+            self._add_tool_action("New source", self.research.new)
+            self._add_tool_action("Open link", self.research.open_url)
+            self._add_tool_action("Save source", self.research.save)
 
         self.studio_toolbar.setVisible(1 <= index <= 4)
 
