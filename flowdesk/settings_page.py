@@ -71,8 +71,7 @@ class SettingsPage(QWidget):
         self.mode_check.toggled.connect(self._set_advanced_mode)
         layout.addWidget(self.mode_check)
         note = QLabel(
-            "Advanced Mode reveals dedicated advanced tool panels in Flowchart, "
-            "Mind Map, Notes, and Pseudocode Studios."
+            "Advanced Mode reveals additional tools in supported Studios."
         )
         note.setObjectName("SettingsHint")
         note.setWordWrap(True)
@@ -85,7 +84,7 @@ class SettingsPage(QWidget):
         self.default_studio.addItem("Flowchart Studio", "flowchart")
         self.default_studio.addItem("Mind Map Studio", "mindmap")
         self.default_studio.addItem("Notes Studio", "notes")
-        self.default_studio.addItem("Pseudocode Studio", "pseudocode")
+        self.default_studio.addItem("Research Studio", "research")
         current = self.settings.get("general.default_studio", "overview")
         self.default_studio.setCurrentIndex(max(0, self.default_studio.findData(current)))
         self.default_studio.currentIndexChanged.connect(
