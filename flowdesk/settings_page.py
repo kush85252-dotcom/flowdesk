@@ -185,7 +185,7 @@ class SettingsPage(QWidget):
         info_layout.setContentsMargins(18, 16, 18, 16)
         info_layout.setSpacing(7)
 
-        release = QLabel("VERSION 0.3.0  ·  IN DEVELOPMENT")
+        release = QLabel("VERSION 1.1  ·  IN DEVELOPMENT")
         release.setObjectName("SettingsTitle")
         info_layout.addWidget(release)
 
