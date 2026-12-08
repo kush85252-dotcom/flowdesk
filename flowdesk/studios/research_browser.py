@@ -68,7 +68,7 @@ class ResearchBrowser(QWidget):
         self.back_button = self._button("←", "Go back", self.go_back)
         self.forward_button = self._button("→", "Go forward", self.go_forward)
         self.reload_button = self._button("↻", "Reload page", self.reload)
-        self.home_button = self._button("⌂", "Blank home page", self.go_home)
+        self.home_button = self._button("⌂", "Go to Google", self.go_home)
         toolbar.addWidget(self.back_button)
         toolbar.addWidget(self.forward_button)
         toolbar.addWidget(self.reload_button)
@@ -123,7 +123,7 @@ class ResearchBrowser(QWidget):
         view.loadStarted.connect(lambda page=view: self._load_started(page))
         view.loadProgress.connect(lambda progress, page=view: self._load_progress(page, progress))
         view.loadFinished.connect(lambda ok, page=view: self._load_finished(page, ok))
-        view.load(QUrl("about:blank"))
+        view.load(QUrl("https://www.google.com/"))
         return view
 
     def close_tab(self, index):
@@ -247,7 +247,7 @@ class ResearchBrowser(QWidget):
     def go_home(self):
         view = self.current_view()
         if view:
-            view.load(QUrl("about:blank"))
+            view.load(QUrl("https://www.google.com/"))
 
     def current_url(self):
         view = self.current_view()
