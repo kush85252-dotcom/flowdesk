@@ -2,8 +2,9 @@
 import json, re, uuid
 from pathlib import Path
 from PySide6.QtCore import Qt, QRegularExpression, QUrl
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat
+from PySide6.QtGui import QAction, QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat
 from flowdesk.studios.advanced_tools import create_advanced_panel
+from flowdesk.studios.research_browser import ResearchBrowser
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QTextEdit,QPlainTextEdit,QToolBar,QMessageBox,QFileDialog,QTabWidget,QPushButton,QListWidget,QSplitter,QFormLayout,QInputDialog)
 
 def btn(text, slot, primary=False):
@@ -70,7 +71,7 @@ class NotesEditor(StoreEditor):
     def save(self): self.save_data(self.editor.toHtml())
 
 class ResearchEditor(StoreEditor):
-    """Local library for collecting and annotating research sources."""
+    """Research library paired with a real embedded web browser."""
 
     kind = "research-source"
 
@@ -78,38 +79,55 @@ class ResearchEditor(StoreEditor):
         super().__init__(
             db,
             "Research Studio",
-            "Collect useful sources, keep your own notes, and build a searchable reference library.",
+            "Browse the web inside Flowdesk, collect sources, and keep your findings together.",
         )
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search saved sources…")
         self.search.textChanged.connect(self.refresh)
         self.root.addWidget(self.search)
 
-        split = QSplitter()
+        workspace = QSplitter(Qt.Orientation.Horizontal)
         self.list = QListWidget()
-        self.list.setMinimumWidth(220)
+        self.list.setMinimumWidth(190)
         self.list.currentRowChanged.connect(self.select)
-        split.addWidget(self.list)
+        workspace.addWidget(self.list)
+
+        right = QSplitter(Qt.Orientation.Vertical)
+        self.browser = ResearchBrowser()
+        right.addWidget(self.browser)
 
         details = QWidget()
-        form = QFormLayout(details)
+        details_layout = QVBoxLayout(details)
+        details_layout.setContentsMargins(8, 4, 0, 0)
+        form = QFormLayout()
+        form.addRow("Source title", self.title)
         self.url = QLineEdit()
-        self.url.setPlaceholderText("https://example.com/article")
+        self.url.setPlaceholderText("Page address")
         self.notes = QTextEdit()
-        self.notes.setPlaceholderText("Your findings, key points, questions, and useful excerpts…")
+        self.notes.setPlaceholderText(
+            "Your findings, key points, questions, and useful excerpts…"
+        )
         form.addRow("Source URL", self.url)
-        form.addRow("Your notes", self.notes)
-        split.addWidget(details)
-        split.setStretchFactor(1, 1)
-        self.root.addWidget(split, 1)
+        details_layout.addLayout(form)
+        details_layout.addWidget(QLabel("Your notes"))
+        details_layout.addWidget(self.notes, 1)
+        right.addWidget(details)
+        right.setStretchFactor(0, 3)
+        right.setStretchFactor(1, 2)
+
+        workspace.addWidget(right)
+        workspace.setStretchFactor(0, 1)
+        workspace.setStretchFactor(1, 4)
+        self.root.addWidget(workspace, 1)
 
         row = QHBoxLayout()
         row.addWidget(self.status)
         row.addStretch()
         row.addWidget(btn("New source", self.new))
-        row.addWidget(btn("Open link", self.open_url))
+        row.addWidget(btn("Save current page", self.save_current_page))
         row.addWidget(btn("Save source", self.save, True))
         self.root.addLayout(row)
+
         self._visible_rows = []
         self.refresh()
 
@@ -157,8 +175,11 @@ class ResearchEditor(StoreEditor):
             data = json.loads(record["content"])
         except (TypeError, ValueError):
             data = {}
-        self.url.setText(data.get("url", ""))
+        source_url = data.get("url", "")
+        self.url.setText(source_url)
         self.notes.setPlainText(data.get("notes", ""))
+        if source_url:
+            self.browser.load_url(source_url)
 
     def new(self):
         self.resource_id = None
@@ -180,19 +201,18 @@ class ResearchEditor(StoreEditor):
         }, ensure_ascii=False))
         self.refresh(selected_id=self.resource_id)
 
-    def open_url(self):
-        raw_url = self.url.text().strip()
-        if not raw_url:
-            QMessageBox.information(self, "Open source", "Add a source URL first.")
+    def save_current_page(self):
+        current_url = self.browser.current_url()
+        if not current_url or current_url == "about:blank":
+            QMessageBox.information(
+                self, "Save current page", "Open a website before saving it as a source."
+            )
             return
-        if not raw_url.lower().startswith(("http://", "https://")):
-            raw_url = "https://" + raw_url
-        url = QUrl(raw_url)
-        if not url.isValid() or url.scheme().lower() not in ("http", "https") or not url.host():
-            QMessageBox.warning(self, "Invalid URL", "Enter a valid HTTP or HTTPS address.")
-            return
-        if not QDesktopServices.openUrl(url):
-            QMessageBox.warning(self, "Could not open link", "Windows could not open this URL.")
+        self.url.setText(current_url)
+        page_title = self.browser.current_title().strip()
+        if page_title:
+            self.title.setText(page_title)
+        self.save()
 
 
 class PythonHighlighter(QSyntaxHighlighter):
