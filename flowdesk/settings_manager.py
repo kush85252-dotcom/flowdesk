@@ -24,7 +24,7 @@ DEFAULTS = {
 }
 
 VALID_PAGES = {
-    "overview", "flowchart", "mindmap", "notes", "pseudocode", "settings"
+    "overview", "flowchart", "mindmap", "notes", "research", "settings"
 }
 
 
