@@ -42,18 +42,19 @@ Flowdesk is currently in pre-release development. Entries under **Unreleased** d
 - Added rich-text formatting for bold, italic, underline, headings, and bullet lists.
 - Added live word and character counts, in-note search, and Markdown export in Advanced Mode.
 
-#### Pseudocode Studio
-- Added reusable templates for algorithms, conditionals, loops, and functions.
-- Added local pseudocode editing and saving.
-- Added configurable indentation, whitespace normalization, and lightweight control-block structure checks in Advanced Mode.
+#### Research Studio
+- Connected the existing local source library to the main workspace.
+- Added source-title, URL, and notes editing with local SQLite persistence.
+- Added source search across titles, URLs, and saved notes.
+- Added URL validation before opening a source in the system browser.
 
 #### Native project format
 - Added the Flowdesk File Format (FFX) archive foundation for the `.flowdesk` extension.
 - Added ZIP-based project reading and writing, manifest validation, SHA-256 integrity checks, archive path and size checks, and temporary-file replacement during saves.
-- Added the initial workspace document layout for Flowchart, Mind Map, Notes, and Pseudocode.
+- Added the initial workspace document layout for Flowchart, Mind Map, Notes, and Research.
 
 ### Improved
-- Replaced the previous placeholder workspace navigation with the four core Studios: Flowchart, Mind Map, Notes, and Pseudocode.
+- Replaced the previous placeholder workspace navigation with the four core Studios: Flowchart, Mind Map, Notes, and Research.
 - Refined Flowchart Studio's layout with a shape palette, central canvas, toolbar, and format inspector.
 - Improved Flowchart canvas guidance for the hover-and-drag connection workflow.
 - Persisted the selected source connection direction in saved diagrams.
