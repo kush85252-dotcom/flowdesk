@@ -199,15 +199,6 @@ QTextEdit#RichTextEditor {
     font-size: 13px;
     line-height: 1.5;
 }
-QPlainTextEdit#PseudocodeEditor {
-    background: #0a1421;
-    border: 1px solid #26384f;
-    border-radius: 12px;
-    padding: 16px 18px;
-    color: #dce8f8;
-    font-size: 12px;
-    selection-background-color: #315b91;
-}
 QToolBar#StudioToolbar {
     background: #142238;
     border: 1px solid #263b56;
