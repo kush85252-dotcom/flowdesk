@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -15,7 +16,7 @@ class ProjectArchiveTests(unittest.TestCase):
             "flowchart": {"format": "flowdesk-flowchart", "version": 2, "nodes": [], "connectors": []},
             "mindmap": {"format": "flowdesk-mindmap", "version": 1, "nodes": [], "relations": []},
             "notes": {"html": "<p>Hello</p>"},
-            "pseudocode": {"text": "BEGIN\nEND"},
+            "research": {"sources": []},
         }
 
     def tearDown(self):
@@ -27,6 +28,32 @@ class ProjectArchiveTests(unittest.TestCase):
         self.assertEqual(loaded["manifest"]["project"]["name"], "Round trip")
         self.assertEqual(json.loads(loaded["entries"]["workspace/flowchart.json"]), self.documents["flowchart"])
         self.assertEqual(loaded["entries"]["assets/images/example.bin"], b"asset")
+
+
+    def test_reads_legacy_pseudocode_workspace_projects(self):
+        manifest = ProjectArchive.new_project("Older Flowdesk project")
+        manifest["documents"] = {
+            "flowchart": "workspace/flowchart.json",
+            "mindmap": "workspace/mindmap.json",
+            "notes": "workspace/notes.json",
+            "pseudocode": "workspace/pseudocode.json",
+        }
+        payloads = {
+            "workspace/flowchart.json": b'{"nodes": []}',
+            "workspace/mindmap.json": b'{"nodes": []}',
+            "workspace/notes.json": b'{"html": ""}',
+            "workspace/pseudocode.json": b'{"text": "BEGIN\\nEND"}',
+        }
+        manifest["checksums"] = {
+            path: hashlib.sha256(data).hexdigest()
+            for path, data in payloads.items()
+        }
+        with zipfile.ZipFile(self.path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("manifest.json", json.dumps(manifest).encode("utf-8"))
+            for path, data in payloads.items():
+                archive.writestr(path, data)
+        loaded = ProjectArchive.read(self.path)
+        self.assertIn("workspace/pseudocode.json", loaded["entries"])
 
     def test_rejects_non_project_zip(self):
         with zipfile.ZipFile(self.path, "w") as archive:
