@@ -2,7 +2,7 @@
 
 All notable changes to Flowdesk are documented here.
 
-Flowdesk is currently in pre-release development. Entries under **Unreleased** describe the current development line and do not represent a stable release.
+Entries under **Unreleased** describe changes that are part of the current development line and have not yet been assigned to a numbered changelog release.
 
 ## [Unreleased]
 
