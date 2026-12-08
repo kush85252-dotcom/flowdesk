@@ -128,7 +128,7 @@ The first stable release aims to deliver:
 6. A dependable Windows launch and packaging experience.
 7. Documentation that matches the shipped application.
 
-V1 is focused on a local desktop workflow. Cloud synchronization, real-time collaboration, user accounts, AI features, team management, and team management are outside its current scope.
+V1 is focused on a local desktop workflow. Cloud synchronization, real-time collaboration, user accounts, AI features, and team management are outside its current scope.
 
 ## Roadmap
 
@@ -243,7 +243,7 @@ Flowdesk will prioritize, in order:
 4. V1 testing, packaging, and documentation.
 5. Maintenance and carefully evaluated extensibility.
 
-The core application is intended to remain local-first and usable offline. Research summaries are planned as deterministic, local functionality, not as a dependency on AI services or cloud processing. Cloud synchronization, real-time collaboration, user accounts, team management, and team management are not part of the current product direction.
+The core application is intended to remain local-first and usable offline. Research summaries are planned as deterministic, local functionality, not as a dependency on AI services or cloud processing. Cloud synchronization, real-time collaboration, user accounts, and team management are not part of the current product direction.
 
 No dates are committed to future phases.
 ---
