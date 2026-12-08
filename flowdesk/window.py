@@ -229,6 +229,11 @@ QToolBar#StudioToolbar QToolButton:hover {
     border-color: #36577e;
     color: #ffffff;
 }
+QToolBar#StudioToolbar::separator {
+    background-color: #36506f;
+    width: 1px;
+    margin: 4px 6px;
+}
 QComboBox {
     min-height: 20px;
     padding-right: 26px;
