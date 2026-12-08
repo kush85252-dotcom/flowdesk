@@ -9,7 +9,7 @@ Flowdesk is a local-first Windows desktop workspace for visual thinking, plannin
 [![CodeQL Security Analysis](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml/badge.svg)](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask%20DeepWiki-Open-blue)](https://deepwiki.com/kush85252-dotcom/flowdesk)
 ## project status
-**In development · Target version: 1.0.0 · Pre-release**
+**In development · Current development version: 1.1 · Pre-release**
 
 Flowdesk is being prepared for its first stable V1 release. The application currently includes four Studios, shared settings, Standard and Advanced modes, and an in-development native project format.
 
@@ -74,7 +74,8 @@ Write and format notes in the built-in editor.
 Collect and organize useful sources in a local reference library.
 
 - Browse websites inside Flowdesk using the embedded Qt WebEngine browser.
-- Use multiple browser tabs, an address bar, back/forward navigation, reload, and a blank home page.
+- Use multiple browser tabs, an address bar, back/forward navigation, reload, and Google as the default home page.
+- Switch to **Browser Focus** to hide surrounding workspace panels and give the embedded browser substantially more room; exit focus mode to restore the full Research Studio layout.
 - Open saved sources inside Research Studio by selecting them from the library.
 - Save the current browser page into the source library with its page title and address.
 - Keep your own notes alongside each source.
