@@ -47,6 +47,11 @@ jobs:
           python -c "from PySide6.QtWidgets import QApplication"
           python -c "from PySide6.QtWebEngineWidgets import QWebEngineView"
 
+      - name: Run unit tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests -v
+
       - name: Build Linux application
         run: |
           pyinstaller --noconfirm --clean --windowed --onedir --name Flowdesk \
@@ -55,9 +60,11 @@ jobs:
             main.py
 
       - name: Prepare review package
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           mkdir -p release
-          tar -C dist -czf "release/Flowdesk-linux-x86_64-${GITHUB_REF_NAME}.tar.gz" Flowdesk
+          tar -C dist -czf "release/Flowdesk-linux-x86_64-${RELEASE_TAG}.tar.gz" Flowdesk
           sha256sum release/*.tar.gz > release/SHA256SUMS.txt
 
       - name: Upload build artifact
