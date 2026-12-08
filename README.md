@@ -2,7 +2,7 @@
 
 **Think. Plan. Build.**
 
-Flowdesk is a local-first Windows desktop workspace for visual thinking, planning, note-taking, and algorithm design. It brings four focused Studios together in one PySide6 application.
+Flowdesk is a local-first Windows desktop workspace for visual thinking, planning, note-taking, and research. It brings four focused Studios together in one PySide6 application.
 
 
 ## badges 
@@ -69,15 +69,17 @@ Write and format notes in the built-in editor.
 
 **Advanced Mode** adds live word and character counts, find-in-note, and Markdown export.
 
-### Pseudocode Studio
+### Research Studio
 
-Draft structured algorithms with reusable templates.
+Collect and organize useful sources in a local reference library.
 
-- Insert templates for algorithms, conditionals, loops, and functions.
-- Edit and save pseudocode locally.
-- Work in a dedicated plain-text editor.
+- Save source titles and web addresses.
+- Keep your own notes alongside each source.
+- Search saved sources by title, URL, or notes.
+- Open a saved source link in your system browser.
+- Keep the source library on this device using Flowdesk local storage.
 
-**Advanced Mode** adds configurable 2-, 4-, or 8-space indentation, whitespace normalization, and a lightweight control-block structure checker. The checker is a diagnostic aid, not a complete pseudocode parser or execution engine.
+The in-app research browser, richer source capture, and deterministic local summaries remain planned work.
 
 ## Standard and Advanced modes
 
@@ -101,7 +103,7 @@ MyProject.flowdesk
 │   ├── flowchart.json
 │   ├── mindmap.json
 │   ├── notes.json
-│   └── pseudocode.json
+│   └── research.json
 ├── assets/
 └── extensions/
 ```
@@ -116,7 +118,7 @@ The archive implementation in `flowdesk/project_format/` includes ZIP reading an
 
 The first stable release aims to deliver:
 
-1. Four coherent, usable Studios: Flowchart, Mind Map, Notes, and Pseudocode.
+1. Four coherent, usable Studios: Flowchart, Mind Map, Notes, and Research.
 2. Consistent Standard and Advanced modes with working tools.
 3. A complete and dependable native `.flowdesk` project workflow.
 4. Clear document handling, export options, and safe error handling.
@@ -124,7 +126,7 @@ The first stable release aims to deliver:
 6. A dependable Windows launch and packaging experience.
 7. Documentation that matches the shipped application.
 
-V1 is focused on a local desktop workflow. Cloud synchronization, real-time collaboration, user accounts, AI features, team management, and pseudocode execution are outside its current scope.
+V1 is focused on a local desktop workflow. Cloud synchronization, real-time collaboration, user accounts, AI features, team management, and research execution are outside its current scope.
 
 ## Roadmap
 
@@ -139,7 +141,7 @@ The guiding priority is to build a dependable, connected local workspace before 
 Turn Flowdesk from a collection of separate tools into a connected workspace.
 
 - Introduce **Overview** as the default landing screen, giving users a clear starting point for their work.
-- Replace Pseudocode Studio in the product direction with **Research Studio**.
+- Replace Research Studio in the product direction with **Research Studio**.
 - Build Research Studio around an in-app browser and a workspace for collecting and organizing research sources.
 - Support source capture and user-controlled organization of research material.
 - Add concise, deterministic summaries that work locally without depending on AI services or cloud processing.
@@ -239,7 +241,7 @@ Flowdesk will prioritize, in order:
 4. V1 testing, packaging, and documentation.
 5. Maintenance and carefully evaluated extensibility.
 
-The core application is intended to remain local-first and usable offline. Research summaries are planned as deterministic, local functionality, not as a dependency on AI services or cloud processing. Cloud synchronization, real-time collaboration, user accounts, team management, and pseudocode execution are not part of the current product direction.
+The core application is intended to remain local-first and usable offline. Research summaries are planned as deterministic, local functionality, not as a dependency on AI services or cloud processing. Cloud synchronization, real-time collaboration, user accounts, team management, and research execution are not part of the current product direction.
 
 No dates are committed to future phases.
 ---
