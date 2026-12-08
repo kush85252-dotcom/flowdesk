@@ -500,7 +500,7 @@ class MainWindow(QMainWindow):
         footer_layout.addWidget(make_label("Offline-friendly. Local-first. Yours.", "FooterText"))
         side.addWidget(footer)
         side.addSpacing(12)
-        side.addWidget(make_label("TERNEL STUDIOS  ·  V0.3.0", "Tagline"))
+        side.addWidget(make_label("TERNEL STUDIOS  ·  V1.1", "Tagline"))
 
         content = QWidget()
         content.setObjectName("Content")
