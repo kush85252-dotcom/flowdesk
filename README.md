@@ -127,56 +127,120 @@ V1 is focused on a local desktop workflow. Cloud synchronization, real-time coll
 
 ## Roadmap
 
-This roadmap describes the current direction of Flowdesk. It is a planning guide, not a promise of fixed release dates. Priorities may change based on testing, feedback, and technical findings.
+This roadmap describes Flowdesk's planned direction. It is a planning document, not a promise of fixed release dates. Priorities and sequencing may change as features are researched, implemented, and tested.
 
-### Phase 1: V1 stability and release readiness
+The guiding priority is to build a dependable, connected local workspace before expanding into optional ecosystems or services. Roadmap items are plans unless they are separately identified as implemented elsewhere in this README or the changelog.
 
-**Current priority**
+### Phase 1: Connected Workflows and Research Studio
 
-- Complete and verify the native `.flowdesk` workflow across all four Studios.
-- Test project creation, saving, reopening, and preservation of workspace data.
+**Next major product update**
+
+Turn Flowdesk from a collection of separate tools into a connected workspace.
+
+- Introduce **Overview** as the default landing screen, giving users a clear starting point for their work.
+- Replace Pseudocode Studio in the product direction with **Research Studio**.
+- Build Research Studio around an in-app browser and a workspace for collecting and organizing research sources.
+- Support source capture and user-controlled organization of research material.
+- Add concise, deterministic summaries that work locally without depending on AI services or cloud processing.
+- Connect research projects with the existing Notes, Mind Map, and Flowchart Studios.
+- Make it possible to carry useful context between Studios while preserving links or references to the original sources.
+- Keep each Studio focused: notes belong in Notes Studio, visual idea organization in Mind Map Studio, and diagrams in Flowchart Studio.
+
+**Product principle:** research should lead naturally into thinking, organizing, and building, without forcing users to duplicate their work.
+
+### Phase 2: Flowchart Studio refinement
+
+**Core editing experience**
+
+Continue improving Flowchart Studio as a capable visual editor.
+
+- Expand the Shape Library with organized categories, search, useful previews, favorites, and recently used shapes.
+- Keep a compact set of common shapes available by default, with an expanded library for discovering more.
+- Support direct drag-and-drop from both library views, with a clear cursor-following preview and drop indication.
+- Refine the main editing toolbar and keep common editing actions easy to reach.
+- Improve selection, movement, alignment, connectors, canvas navigation, and editing feedback.
+- Continue strengthening undo/redo, keyboard support, and diagram validation.
+- Keep the editor responsive and consistent as diagrams become more complex.
+
+New editing capabilities should be researched, implemented in manageable steps, and tested before being considered complete.
+
+### Phase 3: Native .flowdesk project workflow
+
+**Dedicated format and integration milestone**
+
+Develop the native Flowdesk File Format (FFX) as a dependable container for complete workspace projects.
+
+- Complete the user-facing project creation, opening, saving, and reopening workflow.
+- Integrate project data with the intended Studios and connected-workflow model.
+- Verify that documents, source references, metadata, and supported assets survive round-trips.
+- Test invalid, damaged, incomplete, and incompatible project files.
+- Strengthen validation, integrity checks, and recovery behavior.
+- Document the format and define how future versions will preserve compatibility with existing projects.
+
+The native .flowdesk project container is distinct from standalone Flowchart diagram files (.fdflow). Changes to either format must preserve that distinction.
+
+### Phase 4: V1 stability and release readiness
+
+**Before the first stable release**
+
+- Verify the core workflows across Overview, Research, Notes, Mind Map, and Flowchart.
+- Test cross-Studio navigation and data hand-offs, not just each Studio in isolation.
 - Fix release-blocking bugs and improve error handling.
-- Check that settings, Standard Mode, Advanced Mode, and Studio tools behave consistently.
+- Verify settings persistence, project-data integrity, and safe file handling.
 - Keep automated tests and GitHub Actions CI passing.
-- Review Windows packaging, installation, and launch behavior.
-- Keep the README, changelog, and user-facing documentation accurate.
+- Complete regression testing across common user workflows.
+- Validate Windows launch, packaging, and installation behavior.
+- Review documentation, screenshots, and the changelog against the actual shipped application.
 
-### Phase 2: Maintenance and product quality
+V1 should prioritize a coherent, reliable desktop experience over a large feature count.
+
+### Phase 5: Maintenance and product quality
 
 **After the first stable release**
 
-- Fix bugs reported through real-world use.
-- Improve usability and consistency across the four Studios.
-- Review performance, reliability, and compatibility as dependencies evolve.
-- Improve documentation, diagnostics, and recovery guidance where needed.
-- Preserve compatibility with existing `.flowdesk` projects when evolving the file format.
+- Address bugs and usability issues reported through real-world use.
+- Improve consistency and accessibility across the workspace.
+- Review performance, reliability, and Windows compatibility as dependencies evolve.
+- Improve diagnostics, documentation, and recovery guidance.
+- Preserve project and document compatibility as formats and Studios develop.
 
-### Phase 3: Plugin architecture research
+### Phase 6: Plugin architecture research
 
-**Longer-term planning**
+**Longer-term exploration**
 
-- Research a safe and maintainable Python-based extension architecture.
+Consider an extension system only after the core application and project workflows are stable.
+
+- Research a maintainable Python-based extension architecture.
 - Define a documented plugin API, lifecycle, and compatibility policy.
-- Design a plugin manifest, dependency handling, versioning, and validation.
+- Design plugin manifests, dependency handling, versioning, and validation.
 - Evaluate isolation and security before allowing third-party code to run.
 - Prepare developer documentation and small example plugins.
 
-### Phase 4: Plugin Manager and developer ecosystem
+Python plugins can execute code with the permissions of the Flowdesk process. A permission list alone is not a security sandbox, so this risk must be addressed in the architecture rather than hidden behind installation prompts.
 
-**Future direction, after the architecture is validated**
+### Phase 7: Plugin Manager and developer ecosystem
 
-- Build a Plugin Manager for discovering, installing, enabling, disabling, updating, and removing plugins.
-- Support independent plugin repositories, rather than requiring every plugin to come from one hosting service.
-- Establish an official community catalog with contribution guidelines and review checks.
-- Provide developer tools, templates, API references, and troubleshooting documentation.
-- Make plugin compatibility and security information visible before installation.
+**Future direction, dependent on successful architecture research**
 
-Python plugins can execute code with the permissions of the Flowdesk process. A permission list by itself is not a security sandbox, so the plugin system must be designed with this risk in mind.
+- Build a Plugin Manager for discovering, installing, enabling, disabling, updating, and removing extensions.
+- Support independent plugin repositories rather than requiring every plugin to use one hosting service.
+- Consider an official community catalog with contribution guidelines and review checks.
+- Provide developer templates, API references, and troubleshooting documentation.
+- Make compatibility and security information visible before installation.
 
-### Scope and priorities
+### Priorities and scope
 
-Flowdesk will prioritize a dependable, local-first core before expanding into a plugin ecosystem. New features should support the product's design principles, be tested, and have documentation before being treated as complete. No dates are committed to future phases.
+Flowdesk will prioritize, in order:
 
+1. A connected and understandable core workspace.
+2. Reliable Studio experiences and cross-Studio workflows.
+3. A safe, dependable native project format.
+4. V1 testing, packaging, and documentation.
+5. Maintenance and carefully evaluated extensibility.
+
+The core application is intended to remain local-first and usable offline. Research summaries are planned as deterministic, local functionality, not as a dependency on AI services or cloud processing. Cloud synchronization, real-time collaboration, user accounts, team management, and pseudocode execution are not part of the current product direction.
+
+No dates are committed to future phases.
 ---
 
 ## Run locally
