@@ -6,7 +6,7 @@ storage are not persisted between Flowdesk sessions.
 from pathlib import Path
 import re
 
-from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtCore import Qt, QUrl, QUrlQuery, Signal
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
@@ -28,7 +28,7 @@ class ResearchPage(QWebEnginePage):
     def acceptNavigationRequest(self, url, navigation_type, is_main_frame):
         if not is_main_frame:
             return True
-        return url.scheme().lower() in ("http", "https", "about")
+        return url.scheme().lower() in ("http", "https") or url.toString() == "about:blank"
 
 
 class BrowserView(QWebEngineView):
@@ -76,7 +76,7 @@ class ResearchBrowser(QWidget):
 
         self.address = QLineEdit()
         self.address.setObjectName("Search")
-        self.address.setPlaceholderText("Enter a website address and press Enter")
+        self.address.setPlaceholderText("Search the web or enter a website address")
         self.address.setClearButtonEnabled(True)
         self.address.returnPressed.connect(self.navigate)
         toolbar.addWidget(self.address, 1)
@@ -187,14 +187,18 @@ class ResearchBrowser(QWidget):
         if not raw:
             return
         if not re.match(r"^https?://", raw, re.IGNORECASE):
-            if any(character.isspace() for character in raw) or "." not in raw:
-                QMessageBox.information(
-                    self, "Website address",
-                    "Enter a full website address, such as https://example.com.",
-                )
-                return
-            raw = "https://" + raw
-        url = QUrl(raw)
+            if any(character.isspace() for character in raw) or (
+                "." not in raw and ":" not in raw
+            ):
+                query = QUrlQuery()
+                query.addQueryItem("q", raw)
+                url = QUrl("https://duckduckgo.com/")
+                url.setQuery(query)
+            else:
+                raw = "https://" + raw
+                url = QUrl(raw)
+        else:
+            url = QUrl(raw)
         if (
             not url.isValid()
             or url.scheme().lower() not in ("http", "https")
