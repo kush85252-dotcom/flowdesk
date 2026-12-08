@@ -73,13 +73,16 @@ Write and format notes in the built-in editor.
 
 Collect and organize useful sources in a local reference library.
 
-- Save source titles and web addresses.
+- Browse websites inside Flowdesk using the embedded Qt WebEngine browser.
+- Use multiple browser tabs, an address bar, back/forward navigation, reload, and a blank home page.
+- Open saved sources inside Research Studio by selecting them from the library.
+- Save the current browser page into the source library with its page title and address.
 - Keep your own notes alongside each source.
 - Search saved sources by title, URL, or notes.
-- Open a saved source link in your system browser.
-- Keep the source library on this device using Flowdesk local storage.
+- Keep source records in the local SQLite database. Browser cookies, cache, and site storage use an ephemeral profile and are not retained between Flowdesk sessions.
+- Choose where downloaded files are saved through the normal Save dialog.
 
-The in-app research browser, richer source capture, and deterministic local summaries remain planned work.
+Richer source capture, deterministic local summaries, and connections to Notes, Mind Map, and Flowchart remain planned work.
 
 ## Standard and Advanced modes
 
@@ -265,6 +268,7 @@ python main.py
 |---|---|
 | Language | Python |
 | Desktop GUI | PySide6 |
+| Embedded browser | Qt WebEngine (PySide6-WebEngine) |
 | Local database | SQLite |
 | Settings | JSON |
 | Standalone diagram format | JSON / `.fdflow` |
