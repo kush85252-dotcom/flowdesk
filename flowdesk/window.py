@@ -515,13 +515,6 @@ class MainWindow(QMainWindow):
         self.page_label = make_label("Overview", "Breadcrumb")
         top_layout.addWidget(self.page_label)
         top_layout.addStretch()
-        search = QLineEdit()
-        search.setObjectName("Search")
-        search.setPlaceholderText("Jump to a Studio…")
-        search.setFixedWidth(230)
-        search.setClearButtonEnabled(True)
-        search.returnPressed.connect(lambda: self._jump_to_studio(search.text()))
-        top_layout.addWidget(search)
         self.mode_button = make_button("Standard Mode", "IconButton")
         self.mode_button.setCheckable(True)
         self.mode_button.toggled.connect(self._set_advanced_mode)
@@ -592,21 +585,6 @@ class MainWindow(QMainWindow):
             lambda: self.navigate(3),
             lambda: self.navigate(4),
         )
-
-    def _jump_to_studio(self, query):
-        query = query.strip().casefold()
-        choices = {
-            "overview": 0,
-            "flowchart": 1,
-            "mind map": 2,
-            "mindmap": 2,
-            "idea vault": 2,
-            "notes": 3,
-            "research": 4,
-            "settings": 5,
-        }
-        if query in choices:
-            self.navigate(choices[query])
 
     def _add_nav(self, symbol, title, side_layout, page):
         index = self.pages.addWidget(page)
