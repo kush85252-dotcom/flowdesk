@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
     QGraphicsView, QInputDialog, QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
 )
 from flowdesk.database import Database
@@ -50,11 +50,6 @@ QFrame#Topbar {
     background: #111c2b; border: 1px solid #202d40; border-radius: 13px;
 }
 QLabel#Breadcrumb { color: #c1cee0; font-size: 12px; font-weight: 600; }
-QLineEdit#Search {
-    background: #0c1522; border: 1px solid #29394f; border-radius: 9px;
-    color: #eaf1fc; padding: 9px 12px; font-size: 11px;
-}
-QLineEdit#Search:focus { border: 1px solid #548fe8; }
 QPushButton#IconButton {
     background: #1a293d; border: 1px solid #2b3c53; border-radius: 9px;
     color: #b7c8df; padding: 8px 11px; font-size: 12px;
