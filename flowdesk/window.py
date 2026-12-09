@@ -399,7 +399,7 @@ class HomePage(QWidget):
         cards.setHorizontalSpacing(12)
         cards.setVerticalSpacing(12)
         cards.addWidget(StudioCard("⌘", "Flowchart Studio", "Build visual processes with editable shapes and connectors.", "Open flowcharts  →", open_flowchart), 0, 0)
-        cards.addWidget(StudioCard("◎", "Mind Map Studio", "Explore ideas with branches, relationships, and flexible layouts.", "Open mind maps  →", open_mindmap), 0, 1)
+        cards.addWidget(StudioCard("✧", "Idea Vault", "Capture ideas, organize collections, and connect thoughts with mind maps.", "Open Idea Vault  →", open_mindmap), 0, 1)
         cards.addWidget(StudioCard("▤", "Notes Studio", "Write and organize rich-text notes stored locally.", "Open notes  →", open_notes), 1, 0)
         cards.addWidget(StudioCard("⌕", "Research Studio", "Collect sources, keep reference notes, and organize what you discover.", "Open research  →", open_research), 1, 1)
         outer.addLayout(cards)
