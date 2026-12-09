@@ -2,16 +2,16 @@
 
 **Think. Plan. Build.**
 
-Flowdesk is a local-first Windows desktop workspace for visual thinking, planning, note-taking, and research. It brings four focused Studios together in one PySide6 application.
+Flowdesk is a local-first Windows desktop workspace for visual thinking, planning, note-taking, and research. It brings four focused Studios together in one PySide6 application: Flowchart, Idea Vault, Notes, and Research.
 
 
 ## badges 
 [![CodeQL Security Analysis](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml/badge.svg)](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask%20DeepWiki-Open-blue)](https://deepwiki.com/kush85252-dotcom/flowdesk)
 ## project status
-**In development · Current development version: 1.1 · release**
+**Current version: 1.1 · In development**
 
-Flowdesk is being prepared for its first stable V1 release. The application currently includes four Studios, shared settings, Standard and Advanced modes, and an in-development native project format.
+Flowdesk 1.1 includes four Studios, shared settings, Standard and Advanced modes, and the initial native project-format implementation. The current development focus is improving the connected workspace experience, reliability, and release readiness.
 
 The application has been launched successfully, and a full standalone Flowchart diagram has been opened successfully from a `.fdflow` file. The native `.flowdesk` archive implementation is covered by automated tests, but its complete end-to-end workflow inside the application still needs to be verified.
 
@@ -43,9 +43,19 @@ Build and edit visual processes on a dedicated diagram canvas.
 
 **Advanced Mode** adds quick actions for duplicating selections, fitting the canvas, toggling the grid, and viewing the selection count.
 
-### Mind Map Studio
+### Idea Vault
 
-Organize ideas into connected maps.
+Capture, organize, and develop ideas in a dedicated workspace. Idea Vault opens on Overview and keeps its navigation sidebar available while you work.
+
+- Browse the Overview, All Ideas, Collections, Mind Maps, and Archive sections.
+- View and edit ideas in a split layout, with the idea library alongside the editor.
+- Search ideas and manage their titles, descriptions, tags, status, and collection assignment.
+- Create and organize collections.
+- Archive ideas and restore them later, or permanently delete archived items.
+- Continue using the existing mind-mapping tools under **Idea Vault → Mind Maps**.
+- Keep idea and collection records in the local SQLite resource store.
+
+The Mind Maps section preserves the existing mapping workflow:
 
 - Create root ideas, child branches, and sibling branches.
 - Add cross-links between selected nodes.
@@ -54,10 +64,9 @@ Organize ideas into connected maps.
 - Switch between horizontal and vertical tree layouts.
 - Search nodes and rearrange the map.
 - Undo and redo changes.
-- Save documents locally in the SQLite database.
-- Export maps as PNG images.
+- Save documents locally and export maps as PNG images.
 
-**Advanced Mode** adds node search, expand-all, selected-branch collapse, rearrangement, and fit-canvas actions.
+**Advanced Mode** continues to expose additional mind-map actions such as expand-all, selected-branch collapse, rearrangement, and fit-canvas.
 
 ### Notes Studio
 
@@ -83,7 +92,7 @@ Collect and organize useful sources in a local reference library.
 - Keep source records in the local SQLite database. Browser cookies, cache, and site storage use an ephemeral profile and are not retained between Flowdesk sessions.
 - Choose where downloaded files are saved through the normal Save dialog.
 
-Richer source capture, deterministic local summaries, and connections to Notes, Mind Map, and Flowchart remain planned work.
+Richer source capture, deterministic local summaries, and deeper connections between Research, Idea Vault, Notes, and Flowchart remain planned work.
 
 ## Standard and Advanced modes
 
@@ -124,7 +133,7 @@ The archive implementation in `flowdesk/project_format/` includes ZIP reading an
 
 The first stable release aims to deliver:
 
-1. Four coherent, usable Studios: Flowchart, Mind Map, Notes, and Research.
+1. Four coherent, usable Studios: Flowchart, Idea Vault, Notes, and Research.
 2. Consistent Standard and Advanced modes with working tools.
 3. A complete and dependable native `.flowdesk` project workflow.
 4. Clear document handling, export options, and safe error handling.
@@ -140,22 +149,19 @@ This roadmap describes Flowdesk's planned direction. It is a planning document, 
 
 The guiding priority is to build a dependable, connected local workspace before expanding into optional ecosystems or services. Roadmap items are plans unless they are separately identified as implemented elsewhere in this README or the changelog.
 
-### Phase 1: Connected Workflows and Research Studio
+### Phase 1: Core workspace and Idea Vault
 
-**Next major product update**
+**Implemented in the current development line**
 
-Turn Flowdesk from a collection of separate tools into a connected workspace.
+- Added Overview as the default landing page for the workspace and Idea Vault.
+- Replaced Pseudocode Studio navigation with Research Studio.
+- Added the in-app browser and local source library to Research Studio.
+- Replaced the standalone Mind Map Studio navigation entry with **Idea Vault**.
+- Added Idea Vault sections for Overview, All Ideas, Collections, Mind Maps, and Archive.
+- Added a split-view idea editor, search, tags, status, collection assignment, and archive management.
+- Preserved the existing mind-mapping experience under Idea Vault → Mind Maps.
 
-- Introduce **Overview** as the default landing screen, giving users a clear starting point for their work.
-- Replace Pseudocode Studio with **Research Studio**.
-- Build Research Studio around an in-app browser and a workspace for collecting and organizing research sources.
-- Support source capture and user-controlled organization of research material.
-- Add concise, deterministic summaries that work locally without depending on AI services or cloud processing.
-- Connect research projects with the existing Notes, Mind Map, and Flowchart Studios.
-- Make it possible to carry useful context between Studios while preserving links or references to the original sources.
-- Keep each Studio focused: notes belong in Notes Studio, visual idea organization in Mind Map Studio, and diagrams in Flowchart Studio.
-
-**Product principle:** research should lead naturally into thinking, organizing, and building, without forcing users to duplicate their work.
+**Next direction:** connect research, ideas, notes, and diagrams more naturally while keeping each Studio focused and the core workflow local-first.
 
 ### Phase 2: Flowchart Studio refinement
 
@@ -192,7 +198,7 @@ The native .flowdesk project container is distinct from standalone Flowchart dia
 
 **Before the first stable release**
 
-- Verify the core workflows across Overview, Research, Notes, Mind Map, and Flowchart.
+- Verify the core workflows across Overview, Research, Idea Vault, Notes, and Flowchart.
 - Test cross-Studio navigation and data hand-offs, not just each Studio in isolation.
 - Fix release-blocking bugs and improve error handling.
 - Verify settings persistence, project-data integrity, and safe file handling.
