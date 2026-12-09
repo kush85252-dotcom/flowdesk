@@ -17,7 +17,6 @@ Entries under **Unreleased** describe changes that are part of the current devel
 - Added a JSON-backed settings manager using the operating system's application configuration directory.
 - Added default settings, validation, atomic writes, and preservation of malformed settings files for recovery.
 - Added persistence for the last open page and main window dimensions.
-- Added a Studio quick-jump field to the top bar.
 
 #### Flowchart Studio
 - Added a searchable palette of common flowchart symbols.
@@ -32,7 +31,18 @@ Entries under **Unreleased** describe changes that are part of the current devel
 - Added standalone diagram save/open support for JSON-based `.fdflow` files and JSON files.
 - Added PNG diagram export.
 
-#### Mind Map Studio
+#### Idea Vault (formerly Mind Map Studio)
+- Replaced the standalone Mind Map Studio navigation entry with Idea Vault.
+- Added an Overview landing page and persistent section navigation for Overview, All Ideas, Collections, Mind Maps, and Archive.
+- Added an All Ideas library with a split-view editor.
+- Added idea search and editing for titles, descriptions, tags, status, and collection assignment.
+- Added collection creation and management.
+- Added an Archive with restore and permanent-delete actions.
+- Preserved the existing mind-mapping experience under Idea Vault → Mind Maps.
+- Stored ideas and collections in the existing local SQLite resource system.
+- Added Advanced Mode forwarding to the embedded mind-map tools.
+
+#### Mind-mapping tools
 - Added editable root, child, and sibling nodes.
 - Added cross-links between selected nodes.
 - Added node details, color customization, and branch collapse/expand.
@@ -62,12 +72,13 @@ Entries under **Unreleased** describe changes that are part of the current devel
 - Added the initial workspace document layout for Flowchart, Mind Map, Notes, and Research.
 
 ### Improved
-- Replaced the previous placeholder workspace navigation with the four core Studios: Flowchart, Mind Map, Notes, and Research.
+- Replaced the previous placeholder workspace navigation with the four core Studios: Flowchart, Idea Vault, Notes, and Research.
 - Refined Flowchart Studio's layout with a shape palette, central canvas, toolbar, and format inspector.
 - Improved Flowchart canvas guidance for the hover-and-drag connection workflow.
 - Persisted the selected source connection direction in saved diagrams.
 - Connected the supported Studios' Advanced Mode tools to the global settings value.
 - Replaced Pseudocode Studio navigation with Research Studio and retained read compatibility for older `.flowdesk` projects.
+- Removed the non-functional “Jump to a Studio” top-bar search and its unused navigation handler and styling.
 - Updated the README to reflect the current pre-release status and distinguish the standalone diagram format from the native workspace container.
 
 ### Reliability and validation
