@@ -58,6 +58,7 @@ class IdeaVaultStudio(QWidget):
             ("All Ideas", self._build_ideas()),
             ("Collections", self._build_collections()),
             ("Mind Maps", self._build_mindmaps()),
+            ("Archive", self._build_archive()),
         ):
             index = self.pages.addWidget(page)
             button = QPushButton(title)
@@ -215,6 +216,25 @@ class IdeaVaultStudio(QWidget):
     def set_advanced_mode(self, enabled):
         self.mindmaps.set_advanced_mode(enabled)
 
+    def _build_archive(self):
+        page, layout = self._page(
+            "Archived ideas",
+            "Keep old thoughts out of your active library without losing them.",
+        )
+        self.archive_list = QListWidget()
+        self.archive_list.currentRowChanged.connect(self.select_archived)
+        layout.addWidget(self.archive_list, 1)
+        actions = QHBoxLayout()
+        self.archive_status = _label("Archived ideas can be restored at any time.", "Muted")
+        actions.addWidget(self.archive_status)
+        actions.addStretch()
+        actions.addWidget(_button("Restore", self.restore_archived, True))
+        actions.addWidget(_button("Delete permanently", self.delete_archived))
+        layout.addLayout(actions)
+        self._archived = []
+        self.current_archived_id = None
+        return page
+
     def navigate(self, index):
         self.pages.setCurrentIndex(index)
         for i, button in enumerate(self.nav_buttons):
@@ -225,6 +245,8 @@ class IdeaVaultStudio(QWidget):
             self.refresh_ideas()
         elif index == 2:
             self.refresh_collections()
+        elif index == 4:
+            self.refresh_archive()
 
     def _rows(self, kind):
         with self.db.connect() as connection:
@@ -243,6 +265,66 @@ class IdeaVaultStudio(QWidget):
         self.refresh_overview()
         self.refresh_ideas()
         self.refresh_collections()
+        self.refresh_archive()
+
+    def refresh_archive(self):
+        if not hasattr(self, "archive_list"):
+            return
+        self._archived = [
+            row for row in self._rows("idea")
+            if self._decode(row).get("archived")
+        ]
+        self.archive_list.clear()
+        for row in self._archived:
+            self.archive_list.addItem(row["title"])
+        self.current_archived_id = None
+        self.archive_list.setCurrentRow(-1)
+
+    def select_archived(self, index):
+        self.current_archived_id = (
+            self._archived[index]["id"] if 0 <= index < len(self._archived) else None
+        )
+
+    def _update_archived_flag(self, archived):
+        if not self.current_archived_id:
+            return
+        with self.db.connect() as connection:
+            row = connection.execute(
+                "SELECT content FROM resources WHERE id=? AND resource_type='idea'",
+                (self.current_archived_id,),
+            ).fetchone()
+            if not row:
+                return
+            try:
+                data = json.loads(row["content"] or "{}")
+            except (TypeError, ValueError):
+                data = {}
+            data["archived"] = archived
+            connection.execute(
+                "UPDATE resources SET content=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                (json.dumps(data, ensure_ascii=False), self.current_archived_id),
+            )
+        self.current_archived_id = None
+        self.refresh_all()
+
+    def restore_archived(self):
+        self._update_archived_flag(False)
+
+    def delete_archived(self):
+        if not self.current_archived_id:
+            return
+        answer = QMessageBox.question(
+            self, "Delete permanently", "This will permanently delete the archived idea. Continue?"
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        with self.db.connect() as connection:
+            connection.execute(
+                "DELETE FROM resources WHERE id=? AND resource_type='idea'",
+                (self.current_archived_id,),
+            )
+        self.current_archived_id = None
+        self.refresh_all()
 
     def refresh_overview(self):
         ideas = [r for r in self._rows("idea") if not self._decode(r).get("archived")]
