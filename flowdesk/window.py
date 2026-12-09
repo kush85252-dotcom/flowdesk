@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
     QGraphicsView, QInputDialog, QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
 )
 from flowdesk.database import Database
@@ -10,7 +10,7 @@ from flowdesk.settings_manager import SettingsManager
 from flowdesk.settings_page import SettingsPage
 from flowdesk.studios.flowchart import FlowchartStudio
 from flowdesk.studios.editors import NotesEditor, ResearchEditor
-from flowdesk.studios.mindmap import MindMapStudio
+from flowdesk.studios.idea_vault import IdeaVaultStudio
 
 
 STYLESHEET = """
@@ -50,11 +50,6 @@ QFrame#Topbar {
     background: #111c2b; border: 1px solid #202d40; border-radius: 13px;
 }
 QLabel#Breadcrumb { color: #c1cee0; font-size: 12px; font-weight: 600; }
-QLineEdit#Search {
-    background: #0c1522; border: 1px solid #29394f; border-radius: 9px;
-    color: #eaf1fc; padding: 9px 12px; font-size: 11px;
-}
-QLineEdit#Search:focus { border: 1px solid #548fe8; }
 QPushButton#IconButton {
     background: #1a293d; border: 1px solid #2b3c53; border-radius: 9px;
     color: #b7c8df; padding: 8px 11px; font-size: 12px;
@@ -399,7 +394,7 @@ class HomePage(QWidget):
         cards.setHorizontalSpacing(12)
         cards.setVerticalSpacing(12)
         cards.addWidget(StudioCard("⌘", "Flowchart Studio", "Build visual processes with editable shapes and connectors.", "Open flowcharts  →", open_flowchart), 0, 0)
-        cards.addWidget(StudioCard("◎", "Mind Map Studio", "Explore ideas with branches, relationships, and flexible layouts.", "Open mind maps  →", open_mindmap), 0, 1)
+        cards.addWidget(StudioCard("✧", "Idea Vault", "Capture ideas, organize collections, and connect thoughts with mind maps.", "Open Idea Vault  →", open_mindmap), 0, 1)
         cards.addWidget(StudioCard("▤", "Notes Studio", "Write and organize rich-text notes stored locally.", "Open notes  →", open_notes), 1, 0)
         cards.addWidget(StudioCard("⌕", "Research Studio", "Collect sources, keep reference notes, and organize what you discover.", "Open research  →", open_research), 1, 1)
         outer.addLayout(cards)
@@ -478,14 +473,14 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
         self.nav_buttons = []
         self.flowchart = FlowchartStudio()
-        self.mindmap = MindMapStudio(database)
+        self.idea_vault = IdeaVaultStudio(database)
         self.notes = NotesEditor(database)
         self.research = ResearchEditor(database)
         self.settings_page = SettingsPage(self.settings)
         self.settings_page.advanced_mode_changed.connect(self._set_advanced_mode)
         self._add_nav("⌂", "Overview", side, self._make_home())
         self._add_nav("◇", "Flowchart Studio", side, self.flowchart)
-        self._add_nav("◎", "Mind Map Studio", side, self.mindmap)
+        self._add_nav("✧", "Idea Vault", side, self.idea_vault)
         self._add_nav("▤", "Notes Studio", side, self.notes)
         self._add_nav("⌕", "Research Studio", side, self.research)
         self._add_nav("⚙", "Settings", side, self.settings_page)
@@ -515,13 +510,6 @@ class MainWindow(QMainWindow):
         self.page_label = make_label("Overview", "Breadcrumb")
         top_layout.addWidget(self.page_label)
         top_layout.addStretch()
-        search = QLineEdit()
-        search.setObjectName("Search")
-        search.setPlaceholderText("Jump to a Studio…")
-        search.setFixedWidth(230)
-        search.setClearButtonEnabled(True)
-        search.returnPressed.connect(lambda: self._jump_to_studio(search.text()))
-        top_layout.addWidget(search)
         self.mode_button = make_button("Standard Mode", "IconButton")
         self.mode_button.setCheckable(True)
         self.mode_button.toggled.connect(self._set_advanced_mode)
@@ -552,7 +540,7 @@ class MainWindow(QMainWindow):
         self.mode_button.setChecked(advanced)
         self.mode_button.setText("Advanced Mode" if advanced else "Standard Mode")
         self.mode_button.blockSignals(blocked)
-        for studio in (self.flowchart, self.mindmap, self.notes, self.research):
+        for studio in (self.flowchart, self.idea_vault, self.notes, self.research):
             studio.set_advanced_mode(advanced)
 
     def _set_advanced_mode(self, enabled):
@@ -570,7 +558,7 @@ class MainWindow(QMainWindow):
         else:
             page = default_page
         indexes = {
-            "overview": 0, "flowchart": 1, "mindmap": 2,
+            "overview": 0, "flowchart": 1, "mindmap": 2, "idea vault": 2,
             "notes": 3, "research": 4, "settings": 5,
         }
         self.navigate(indexes.get(page, 0))
@@ -592,20 +580,6 @@ class MainWindow(QMainWindow):
             lambda: self.navigate(3),
             lambda: self.navigate(4),
         )
-
-    def _jump_to_studio(self, query):
-        query = query.strip().casefold()
-        choices = {
-            "overview": 0,
-            "flowchart": 1,
-            "mind map": 2,
-            "mindmap": 2,
-            "notes": 3,
-            "research": 4,
-            "settings": 5,
-        }
-        if query in choices:
-            self.navigate(choices[query])
 
     def _add_nav(self, symbol, title, side_layout, page):
         index = self.pages.addWidget(page)
@@ -661,32 +635,11 @@ class MainWindow(QMainWindow):
             self._add_tool_action("Save", self.flowchart.save_file)
             self._add_tool_action("Export PNG", self.flowchart.export_png)
         elif index == 2:
-            self.studio_toolbar.addWidget(self.mindmap.layout_combo)
-            self._add_tool_action(
-                "Select", lambda: self.mindmap.view.setDragMode(
-                    QGraphicsView.DragMode.RubberBandDrag
-                ), "Select mind-map nodes"
-            )
-            self._add_tool_action(
-                "Move", lambda: self.mindmap.view.setDragMode(
-                    QGraphicsView.DragMode.ScrollHandDrag
-                ), "Pan around the mind map"
-            )
-            self._add_tool_separator()
-            self._add_tool_action("Root", self.mindmap.add_root)
-            self._add_tool_action("Child", self.mindmap.add_child)
-            self._add_tool_action("Sibling", self.mindmap.add_sibling)
-            self._add_tool_action("Link", self.mindmap.link_selected)
-            self._add_tool_action("Delete", self.mindmap.delete_selected)
-            self._add_tool_separator()
-            self._add_tool_action("Collapse", self.mindmap.collapse_selected)
-            self._add_tool_action("Expand all", self.mindmap.expand_all)
-            self._add_tool_action("Undo", self.mindmap.undo)
-            self._add_tool_action("Redo", self.mindmap.redo)
-            self._add_tool_action("Fit", self.mindmap.fit_all)
-            self._add_tool_separator()
-            self._add_tool_action("Save", self.mindmap.save_document)
-            self._add_tool_action("Export PNG", self.mindmap.export_png)
+            self._add_tool_action("New idea", self.idea_vault.new_idea)
+            self._add_tool_action("Save idea", self.idea_vault.save_idea)
+            self._add_tool_action("All ideas", lambda: self.idea_vault.navigate(1))
+            self._add_tool_action("Collections", lambda: self.idea_vault.navigate(2))
+            self._add_tool_action("Mind Maps", lambda: self.idea_vault.navigate(3))
         elif index == 3:
             self._add_tool_action("Bold", self.notes.bold)
             self._add_tool_action("Italic", self.notes.italic)
