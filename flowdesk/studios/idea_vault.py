@@ -186,8 +186,34 @@ class IdeaVaultStudio(QWidget):
         return page
 
     def _build_mindmaps(self):
-        # Keep the existing editor and all its established operations intact.
-        return MindMapStudio(self.db)
+        # Keep the existing editor and expose its established tools inside the vault.
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        tools = QHBoxLayout()
+        self.mindmaps = MindMapStudio(self.db)
+        tools.addWidget(self.mindmaps.layout_combo)
+        for title, callback in (
+            ("Root", self.mindmaps.add_root),
+            ("Child", self.mindmaps.add_child),
+            ("Sibling", self.mindmaps.add_sibling),
+            ("Link", self.mindmaps.link_selected),
+            ("Delete", self.mindmaps.delete_selected),
+            ("Collapse", self.mindmaps.collapse_selected),
+            ("Expand all", self.mindmaps.expand_all),
+            ("Undo", self.mindmaps.undo),
+            ("Redo", self.mindmaps.redo),
+            ("Fit", self.mindmaps.fit_all),
+            ("Save", self.mindmaps.save_document),
+            ("Export PNG", self.mindmaps.export_png),
+        ):
+            tools.addWidget(_button(title, callback))
+        layout.addLayout(tools)
+        layout.addWidget(self.mindmaps, 1)
+        return page
+
+    def set_advanced_mode(self, enabled):
+        self.mindmaps.set_advanced_mode(enabled)
 
     def navigate(self, index):
         self.pages.setCurrentIndex(index)
