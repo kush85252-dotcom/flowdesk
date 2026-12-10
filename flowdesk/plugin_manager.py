@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths
@@ -87,6 +88,86 @@ class PluginManager:
     def get_plugins(self):
         """Return a fresh list of discovered plugin metadata."""
         return list(self.discover_plugins())
+
+
+    def get_builtin_plugins(self):
+        """Return metadata for capabilities bundled with Flowdesk.
+
+        These entries are informational until the plugin runtime API is added.
+        """
+        return [
+            {
+                "id": "flowdesk.project-templates",
+                "name": "Project Templates",
+                "version": "1.0.0",
+                "description": "Start new workspaces from reusable Flowdesk project layouts.",
+                "builtin": True,
+            },
+            {
+                "id": "flowdesk.local-backups",
+                "name": "Local Backup Tools",
+                "version": "1.0.0",
+                "description": "Keep project data portable with Flowdesk's local-first backup workflow.",
+                "builtin": True,
+            },
+            {
+                "id": "flowdesk.research-sources",
+                "name": "Research Sources",
+                "version": "1.0.0",
+                "description": "Collect and organize source references in Research Studio.",
+                "builtin": True,
+            },
+        ]
+
+    def install_plugin_folder(self, source):
+        """Copy a valid plugin folder into the user's plugins directory."""
+        source_path = Path(source).expanduser().resolve()
+        if not source_path.is_dir():
+            raise ValueError("Select a plugin folder.")
+        if source_path.is_symlink():
+            raise ValueError("Symbolic-link plugin folders are not supported.")
+
+        manifest_path = source_path / "plugin.json"
+        try:
+            with manifest_path.open("r", encoding="utf-8") as manifest_file:
+                manifest = json.load(manifest_file)
+        except FileNotFoundError as error:
+            raise ValueError("The selected folder does not contain plugin.json.") from error
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise ValueError("The plugin.json manifest could not be read.") from error
+
+        if not isinstance(manifest, dict):
+            raise ValueError("The plugin.json manifest must contain a JSON object.")
+
+        plugin_id, name, version, description = (
+            manifest.get("id"), manifest.get("name"),
+            manifest.get("version"), manifest.get("description")
+        )
+        if not all(
+            isinstance(value, str) and value.strip()
+            for value in (plugin_id, name, version, description)
+        ) or not _PLUGIN_ID_PATTERN.fullmatch(plugin_id):
+            raise ValueError(
+                "The manifest needs a valid id, name, version, and description."
+            )
+
+        if any(plugin["id"] == plugin_id for plugin in self.get_plugins()):
+            raise ValueError(f"A plugin with ID '{plugin_id}' is already installed.")
+
+        self.plugins_dir.mkdir(parents=True, exist_ok=True)
+        destination = self.plugins_dir / source_path.name
+        if destination.exists():
+            destination = self.plugins_dir / plugin_id
+        if destination.exists():
+            raise ValueError("A folder for this plugin already exists.")
+
+        try:
+            shutil.copytree(source_path, destination)
+        except OSError:
+            if destination.exists():
+                shutil.rmtree(destination, ignore_errors=True)
+            raise
+        return destination
 
     def get_plugin_count(self):
         return sum(1 for _ in self.discover_plugins())
