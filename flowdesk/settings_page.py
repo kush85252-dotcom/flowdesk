@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget,
-    QMessageBox, QPushButton, QStackedWidget, QVBoxLayout, QWidget
+    QMessageBox, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 )
 
 
@@ -39,6 +39,7 @@ class SettingsPage(QWidget):
 
         self._add_general_page()
         self._add_workspace_page()
+        self._add_plugins_page()
         self._add_about_page()
         self.categories.setCurrentRow(0)
         self.categories.currentRowChanged.connect(self.stack.setCurrentIndex)
@@ -119,6 +120,97 @@ class SettingsPage(QWidget):
         reset.clicked.connect(self._reset_settings)
         layout.addWidget(reset, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
+
+
+    def _add_plugins_page(self):
+        layout = self._page(
+            "Plugins",
+            "Discover and manage extensions installed for this Flowdesk user."
+        )
+
+        from flowdesk.plugin_manager import PluginManager
+
+        self.plugin_manager = PluginManager()
+
+        toolbar = QHBoxLayout()
+        self.plugin_count = QLabel("Scanning plugins…")
+        self.plugin_count.setObjectName("Muted")
+        refresh = QPushButton("Refresh")
+        refresh.setObjectName("Secondary")
+        refresh.clicked.connect(self._refresh_plugins)
+        toolbar.addWidget(self.plugin_count)
+        toolbar.addStretch(1)
+        toolbar.addWidget(refresh)
+        layout.addLayout(toolbar)
+
+        self.plugins_scroll = QScrollArea()
+        self.plugins_scroll.setWidgetResizable(True)
+        self.plugins_scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+        self.plugins_content = QWidget()
+        self.plugins_layout = QVBoxLayout(self.plugins_content)
+        self.plugins_layout.setContentsMargins(0, 4, 4, 4)
+        self.plugins_layout.setSpacing(10)
+        self.plugins_scroll.setWidget(self.plugins_content)
+        layout.addWidget(self.plugins_scroll, 1)
+
+        self._refresh_plugins()
+
+    def _refresh_plugins(self):
+        while self.plugins_layout.count():
+            item = self.plugins_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+
+        plugins = self.plugin_manager.get_plugins()
+        count = len(plugins)
+        self.plugin_count.setText(
+            f"{count} plugin{'s' if count != 1 else ''} discovered"
+        )
+
+        if not plugins:
+            empty = QFrame()
+            empty.setObjectName("Panel")
+            empty_layout = QVBoxLayout(empty)
+            empty_layout.setContentsMargins(18, 18, 18, 18)
+            title = QLabel("No plugins found")
+            title.setObjectName("SettingsTitle")
+            detail = QLabel(
+                "Install a plugin in the Flowdesk plugins folder. "
+                "Each plugin must include a valid plugin.json manifest."
+            )
+            detail.setObjectName("SettingsHint")
+            detail.setWordWrap(True)
+            empty_layout.addWidget(title)
+            empty_layout.addWidget(detail)
+            self.plugins_layout.addWidget(empty)
+        else:
+            for plugin in plugins:
+                card = QFrame()
+                card.setObjectName("Panel")
+                card_layout = QVBoxLayout(card)
+                card_layout.setContentsMargins(16, 14, 16, 14)
+                card_layout.setSpacing(6)
+
+                name = QLabel(plugin["name"])
+                name.setObjectName("SettingsTitle")
+
+                description = QLabel(plugin["description"])
+                description.setObjectName("SettingsHint")
+                description.setWordWrap(True)
+
+                metadata = QLabel(
+                    f"Version {plugin['version']}  ·  {plugin['id']}"
+                )
+                metadata.setObjectName("Muted")
+
+                card_layout.addWidget(name)
+                card_layout.addWidget(description)
+                card_layout.addWidget(metadata)
+                self.plugins_layout.addWidget(card)
+
+        self.plugins_layout.addStretch(1)
 
     def _add_about_page(self):
         layout = self._page(
