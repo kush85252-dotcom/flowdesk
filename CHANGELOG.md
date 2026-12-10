@@ -7,7 +7,7 @@ Entries under **Unreleased** describe changes that are part of the current devel
 ## [Unreleased]
 
 ### Version
-- Updated the documented current development version to 1.1.
+- Updated the documented current development version to 1.2.
 
 ### Added
 
