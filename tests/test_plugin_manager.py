@@ -104,6 +104,42 @@ class PluginManagerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.manager.install_plugin_folder(source)
 
+
+    def test_workspace_inspector_counts_saved_records(self):
+        from flowdesk.builtin_plugins import BuiltinPluginService
+        from flowdesk.database import Database
+
+        database = Database(Path(self.temp.name) / "workspace.sqlite3")
+        database.initialize()
+        with database.connect() as connection:
+            connection.execute(
+                "INSERT INTO resources(id, resource_type, title, content) VALUES(?, ?, ?, ?)",
+                ("note-1", "note", "A note", "Body"),
+            )
+        class Settings:
+            path = Path(self.temp.name) / "settings.json"
+        report = BuiltinPluginService(database, Settings()).inspect_workspace()
+        self.assertEqual(report["resource_counts"], {"note": 1})
+        self.assertEqual(report["link_count"], 0)
+
+    def test_workspace_export_contains_records(self):
+        from flowdesk.builtin_plugins import BuiltinPluginService
+        from flowdesk.database import Database
+
+        database = Database(Path(self.temp.name) / "workspace.sqlite3")
+        database.initialize()
+        with database.connect() as connection:
+            connection.execute(
+                "INSERT INTO resources(id, resource_type, title, content) VALUES(?, ?, ?, ?)",
+                ("note-1", "note", "A note", "Body"),
+            )
+        class Settings:
+            path = Path(self.temp.name) / "settings.json"
+        output = Path(self.temp.name) / "export.json"
+        BuiltinPluginService(database, Settings()).export_json(output)
+        payload = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(payload["resources"][0]["title"], "A note")
+
     def test_creates_missing_plugins_directory(self):
         self.assertFalse(self.plugins_dir.exists())
 

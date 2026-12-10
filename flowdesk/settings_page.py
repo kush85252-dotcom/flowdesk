@@ -10,9 +10,10 @@ from PySide6.QtWidgets import (
 class SettingsPage(QWidget):
     advanced_mode_changed = Signal(bool)
 
-    def __init__(self, settings):
+    def __init__(self, settings, database=None):
         super().__init__()
         self.settings = settings
+        self.database = database
         self.setObjectName("SettingsPage")
         root = QVBoxLayout(self)
         root.setContentsMargins(30, 26, 30, 28)
@@ -152,6 +153,41 @@ class SettingsPage(QWidget):
         toolbar.addWidget(refresh)
         layout.addLayout(toolbar)
 
+        builtins_title = QLabel("BUILT-IN PLUGINS")
+        builtins_title.setObjectName("SettingsFieldLabel")
+        layout.addWidget(builtins_title)
+        builtins_hint = QLabel(
+            "Ready-to-use Flowdesk utilities. These run locally and do not load third-party code."
+        )
+        builtins_hint.setObjectName("SettingsHint")
+        builtins_hint.setWordWrap(True)
+        layout.addWidget(builtins_hint)
+
+        builtin_actions = QHBoxLayout()
+        for title, description, action_text, callback in (
+            ("Workspace Backup", "Create a consistent backup of the local database and settings.", "Back up", self._backup_workspace),
+            ("Workspace Inspector", "See how many notes, ideas, and sources are stored locally.", "Inspect", self._inspect_workspace),
+            ("Data Exporter", "Export saved workspace records and links to a JSON file.", "Export JSON", self._export_workspace),
+        ):
+            card = QFrame()
+            card.setObjectName("Panel")
+            card_layout = QVBoxLayout(card)
+            card_layout.setContentsMargins(12, 10, 12, 10)
+            card_layout.setSpacing(6)
+            name = QLabel(title)
+            name.setObjectName("SettingsTitle")
+            detail = QLabel(description)
+            detail.setObjectName("SettingsHint")
+            detail.setWordWrap(True)
+            action = QPushButton(action_text)
+            action.setObjectName("Secondary")
+            action.clicked.connect(callback)
+            card_layout.addWidget(name)
+            card_layout.addWidget(detail)
+            card_layout.addWidget(action, 0, Qt.AlignmentFlag.AlignLeft)
+            builtin_actions.addWidget(card, 1)
+        layout.addLayout(builtin_actions)
+
         self.plugins_scroll = QScrollArea()
         self.plugins_scroll.setWidgetResizable(True)
         self.plugins_scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -172,6 +208,61 @@ class SettingsPage(QWidget):
         layout.addWidget(self.plugins_scroll, 1)
 
         self._refresh_plugins()
+
+    def _backup_workspace(self):
+        if self.database is None:
+            QMessageBox.warning(self, "Backup unavailable", "The workspace database is not connected.")
+            return
+        from flowdesk.builtin_plugins import BuiltinPluginService
+
+        destination = QFileDialog.getExistingDirectory(
+            self, "Choose backup destination", str(self.database.path.parent)
+        )
+        if not destination:
+            return
+        try:
+            files = BuiltinPluginService(self.database, self.settings).create_backup(destination)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Backup failed", str(error))
+            return
+        QMessageBox.information(
+            self, "Backup created",
+            "Workspace backup created successfully:\n" + "\n".join(str(path) for path in files),
+        )
+
+    def _inspect_workspace(self):
+        if self.database is None:
+            QMessageBox.warning(self, "Inspection unavailable", "The workspace database is not connected.")
+            return
+        from flowdesk.builtin_plugins import BuiltinPluginService
+
+        try:
+            report = BuiltinPluginService(self.database, self.settings).inspect_workspace()
+        except Exception as error:
+            QMessageBox.warning(self, "Inspection failed", str(error))
+            return
+        lines = [f"{kind}: {count}" for kind, count in report["resource_counts"].items()]
+        lines = lines or ["No saved resources yet."]
+        lines.append(f"Links: {report['link_count']}")
+        QMessageBox.information(self, "Workspace Inspector", "\n".join(lines))
+
+    def _export_workspace(self):
+        if self.database is None:
+            QMessageBox.warning(self, "Export unavailable", "The workspace database is not connected.")
+            return
+        from flowdesk.builtin_plugins import BuiltinPluginService
+
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export workspace data", "flowdesk-data.json", "JSON files (*.json)"
+        )
+        if not path:
+            return
+        try:
+            exported = BuiltinPluginService(self.database, self.settings).export_json(path)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Export failed", str(error))
+            return
+        QMessageBox.information(self, "Export complete", f"Workspace data exported to:\n{exported}")
 
     def _refresh_plugins(self):
         while self.plugins_layout.count():

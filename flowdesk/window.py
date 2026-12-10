@@ -476,7 +476,7 @@ class MainWindow(QMainWindow):
         self.idea_vault = IdeaVaultStudio(database)
         self.notes = NotesEditor(database)
         self.research = ResearchEditor(database)
-        self.settings_page = SettingsPage(self.settings)
+        self.settings_page = SettingsPage(self.settings, database)
         self.settings_page.advanced_mode_changed.connect(self._set_advanced_mode)
         self._add_nav("⌂", "Overview", side, self._make_home())
         self._add_nav("◇", "Flowchart Studio", side, self.flowchart)
