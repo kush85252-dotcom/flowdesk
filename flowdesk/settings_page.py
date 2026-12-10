@@ -274,7 +274,7 @@ class SettingsPage(QWidget):
         plugins = self.plugin_manager.get_plugins()
         count = len(plugins)
         self.plugin_count.setText(
-            f"{count} installed plugin{"s" if count != 1 else ""}"
+            f"{count} installed plugin{'s' if count != 1 else ''}"
         )
 
         if not plugins:
