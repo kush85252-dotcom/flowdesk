@@ -97,35 +97,43 @@ class PluginManager:
         """
         return [
             {
-                "id": "flowdesk.project-templates",
-                "name": "Project Templates",
-                "version": "1.0.0",
-                "description": "Start new workspaces from reusable Flowdesk project layouts.",
+                "id": "flowdesk.flowchart-studio",
+                "name": "Flowchart Studio",
+                "version": "1.1.0",
+                "description": "Built-in workspace for creating and editing flowcharts.",
                 "builtin": True,
             },
             {
-                "id": "flowdesk.local-backups",
-                "name": "Local Backup Tools",
-                "version": "1.0.0",
-                "description": "Keep project data portable with Flowdesk's local-first backup workflow.",
+                "id": "flowdesk.idea-vault",
+                "name": "Idea Vault",
+                "version": "1.1.0",
+                "description": "Built-in workspace for organizing ideas and their relationships.",
                 "builtin": True,
             },
             {
-                "id": "flowdesk.research-sources",
-                "name": "Research Sources",
-                "version": "1.0.0",
-                "description": "Collect and organize source references in Research Studio.",
+                "id": "flowdesk.notes-studio",
+                "name": "Notes Studio",
+                "version": "1.1.0",
+                "description": "Built-in workspace for writing and organizing notes.",
+                "builtin": True,
+            },
+            {
+                "id": "flowdesk.research-studio",
+                "name": "Research Studio",
+                "version": "1.1.0",
+                "description": "Built-in workspace for browsing and collecting research sources.",
                 "builtin": True,
             },
         ]
 
     def install_plugin_folder(self, source):
         """Copy a valid plugin folder into the user's plugins directory."""
-        source_path = Path(source).expanduser().resolve()
+        selected_path = Path(source).expanduser()
+        if selected_path.is_symlink():
+            raise ValueError("Symbolic-link plugin folders are not supported.")
+        source_path = selected_path.resolve()
         if not source_path.is_dir():
             raise ValueError("Select a plugin folder.")
-        if source_path.is_symlink():
-            raise ValueError("Symbolic-link plugin folders are not supported.")
 
         manifest_path = source_path / "plugin.json"
         try:
