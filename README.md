@@ -9,9 +9,9 @@ Flowdesk is a local-first Windows desktop workspace for visual thinking, plannin
 [![CodeQL Security Analysis](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml/badge.svg)](https://github.com/kush85252-dotcom/flowdesk/actions/workflows/codeql.yml)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask%20DeepWiki-Open-blue)](https://deepwiki.com/kush85252-dotcom/flowdesk)
 ## project status
-**Current version: 1.1 · In development**
+**Current version: 1.2 · In development**
 
-Flowdesk 1.1 includes four Studios, shared settings, Standard and Advanced modes, and the initial native project-format implementation. The current development focus is improving the connected workspace experience, reliability, and release readiness.
+Flowdesk 1.2 includes four Studios, shared settings, Standard and Advanced modes, and the initial native project-format implementation. The current development focus is improving the connected workspace experience, reliability, and release readiness.
 
 The application has been launched successfully, and a full standalone Flowchart diagram has been opened successfully from a `.fdflow` file. The native `.flowdesk` archive implementation is covered by automated tests, but its complete end-to-end workflow inside the application still needs to be verified.
 
