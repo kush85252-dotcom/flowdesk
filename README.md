@@ -23,6 +23,10 @@ The goal is a dependable offline-first workspace. This README distinguishes impl
 <img width="1919" height="1043" alt="flowdesk-screenshot1" src="https://github.com/user-attachments/assets/667a04c0-857e-4f95-b80c-26a25add290e" />
 <img width="1920" height="1045" alt="Capture3" src="https://github.com/user-attachments/assets/54118fbc-9ba0-4016-8d8b-21ab60a5a4cf" />
 
+## Plugin development
+
+See the [Plugin Development Guide](docs/PLUGIN_DEVELOPMENT.md) for the current plugin manifest format, installation steps, built-in utility development, and runtime limitations.
+
 ## The four Studios
 
 ### Flowchart Studio

@@ -1,17 +1,19 @@
 """Settings interface backed by the persistent JSON settings manager."""
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget,
-    QMessageBox, QPushButton, QStackedWidget, QVBoxLayout, QWidget
+    QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel,
+    QListWidget, QMessageBox, QPushButton, QScrollArea, QStackedWidget,
+    QVBoxLayout, QWidget
 )
 
 
 class SettingsPage(QWidget):
     advanced_mode_changed = Signal(bool)
 
-    def __init__(self, settings):
+    def __init__(self, settings, database=None):
         super().__init__()
         self.settings = settings
+        self.database = database
         self.setObjectName("SettingsPage")
         root = QVBoxLayout(self)
         root.setContentsMargins(30, 26, 30, 28)
@@ -39,6 +41,7 @@ class SettingsPage(QWidget):
 
         self._add_general_page()
         self._add_workspace_page()
+        self._add_plugins_page()
         self._add_about_page()
         self.categories.setCurrentRow(0)
         self.categories.currentRowChanged.connect(self.stack.setCurrentIndex)
@@ -119,6 +122,238 @@ class SettingsPage(QWidget):
         reset.clicked.connect(self._reset_settings)
         layout.addWidget(reset, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
+
+
+    def _add_plugins_page(self):
+        layout = self._page(
+            "Plugins",
+            "Discover and manage extensions installed for this Flowdesk user."
+        )
+
+        from flowdesk.plugin_manager import PluginManager
+
+        self.plugin_manager = PluginManager()
+
+        toolbar = QHBoxLayout()
+        self.plugin_count = QLabel("Scanning plugins…")
+        self.plugin_count.setObjectName("Muted")
+        locate = QPushButton("Locate Plugin")
+        locate.setObjectName("Primary")
+        locate.clicked.connect(self._locate_plugin)
+        open_folder = QPushButton("Open Plugins Folder")
+        open_folder.setObjectName("Secondary")
+        open_folder.clicked.connect(self._open_plugins_folder)
+        refresh = QPushButton("Refresh")
+        refresh.setObjectName("Secondary")
+        refresh.clicked.connect(self._refresh_plugins)
+        toolbar.addWidget(self.plugin_count)
+        toolbar.addStretch(1)
+        toolbar.addWidget(locate)
+        toolbar.addWidget(open_folder)
+        toolbar.addWidget(refresh)
+        layout.addLayout(toolbar)
+
+        builtins_title = QLabel("BUILT-IN PLUGINS")
+        builtins_title.setObjectName("SettingsFieldLabel")
+        layout.addWidget(builtins_title)
+        builtins_hint = QLabel(
+            "Ready-to-use Flowdesk utilities. These run locally and do not load third-party code."
+        )
+        builtins_hint.setObjectName("SettingsHint")
+        builtins_hint.setWordWrap(True)
+        layout.addWidget(builtins_hint)
+
+        builtin_actions = QHBoxLayout()
+        for title, description, action_text, callback in (
+            ("Workspace Backup", "Create a consistent backup of the local database and settings.", "Back up", self._backup_workspace),
+            ("Workspace Inspector", "See how many notes, ideas, and sources are stored locally.", "Inspect", self._inspect_workspace),
+            ("Data Exporter", "Export saved workspace records and links to a JSON file.", "Export JSON", self._export_workspace),
+        ):
+            card = QFrame()
+            card.setObjectName("Panel")
+            card_layout = QVBoxLayout(card)
+            card_layout.setContentsMargins(12, 10, 12, 10)
+            card_layout.setSpacing(6)
+            name = QLabel(title)
+            name.setObjectName("SettingsTitle")
+            detail = QLabel(description)
+            detail.setObjectName("SettingsHint")
+            detail.setWordWrap(True)
+            action = QPushButton(action_text)
+            action.setObjectName("Secondary")
+            action.clicked.connect(callback)
+            card_layout.addWidget(name)
+            card_layout.addWidget(detail)
+            card_layout.addWidget(action, 0, Qt.AlignmentFlag.AlignLeft)
+            builtin_actions.addWidget(card, 1)
+        layout.addLayout(builtin_actions)
+
+        self.plugins_scroll = QScrollArea()
+        self.plugins_scroll.setWidgetResizable(True)
+        self.plugins_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        # QScrollArea paints its viewport separately from the scroll area itself.
+        # Keep that viewport transparent so the dark Settings background shows
+        # through instead of the platform's default white viewport.
+        self.plugins_scroll.viewport().setStyleSheet("background: transparent; border: 0;")
+
+        self.plugins_content = QWidget()
+        self.plugins_content.setAttribute(
+            Qt.WidgetAttribute.WA_TranslucentBackground, True
+        )
+        self.plugins_content.setStyleSheet("background: transparent;")
+        self.plugins_layout = QVBoxLayout(self.plugins_content)
+        self.plugins_layout.setContentsMargins(0, 4, 4, 4)
+        self.plugins_layout.setSpacing(10)
+        self.plugins_scroll.setWidget(self.plugins_content)
+        layout.addWidget(self.plugins_scroll, 1)
+
+        self._refresh_plugins()
+
+    def _backup_workspace(self):
+        if self.database is None:
+            QMessageBox.warning(self, "Backup unavailable", "The workspace database is not connected.")
+            return
+        from flowdesk.builtin_plugins import BuiltinPluginService
+
+        destination = QFileDialog.getExistingDirectory(
+            self, "Choose backup destination", str(self.database.path.parent)
+        )
+        if not destination:
+            return
+        try:
+            files = BuiltinPluginService(self.database, self.settings).create_backup(destination)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Backup failed", str(error))
+            return
+        QMessageBox.information(
+            self, "Backup created",
+            "Workspace backup created successfully:\n" + "\n".join(str(path) for path in files),
+        )
+
+    def _inspect_workspace(self):
+        if self.database is None:
+            QMessageBox.warning(self, "Inspection unavailable", "The workspace database is not connected.")
+            return
+        from flowdesk.builtin_plugins import BuiltinPluginService
+
+        try:
+            report = BuiltinPluginService(self.database, self.settings).inspect_workspace()
+        except Exception as error:
+            QMessageBox.warning(self, "Inspection failed", str(error))
+            return
+        lines = [f"{kind}: {count}" for kind, count in report["resource_counts"].items()]
+        lines = lines or ["No saved resources yet."]
+        lines.append(f"Links: {report['link_count']}")
+        QMessageBox.information(self, "Workspace Inspector", "\n".join(lines))
+
+    def _export_workspace(self):
+        if self.database is None:
+            QMessageBox.warning(self, "Export unavailable", "The workspace database is not connected.")
+            return
+        from flowdesk.builtin_plugins import BuiltinPluginService
+
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export workspace data", "flowdesk-data.json", "JSON files (*.json)"
+        )
+        if not path:
+            return
+        try:
+            exported = BuiltinPluginService(self.database, self.settings).export_json(path)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Export failed", str(error))
+            return
+        QMessageBox.information(self, "Export complete", f"Workspace data exported to:\n{exported}")
+
+    def _refresh_plugins(self):
+        while self.plugins_layout.count():
+            item = self.plugins_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+
+        plugins = self.plugin_manager.get_plugins()
+        count = len(plugins)
+        self.plugin_count.setText(
+            f"{count} installed plugin{'s' if count != 1 else ''}"
+        )
+
+        if not plugins:
+            empty = QFrame()
+            empty.setObjectName("Panel")
+            empty_layout = QVBoxLayout(empty)
+            empty_layout.setContentsMargins(18, 18, 18, 18)
+            title = QLabel("No plugins found")
+            title.setObjectName("SettingsTitle")
+            detail = QLabel(
+                "Install a plugin in the Flowdesk plugins folder. "
+                "Each plugin must include a valid plugin.json manifest."
+            )
+            detail.setObjectName("SettingsHint")
+            detail.setWordWrap(True)
+            empty_layout.addWidget(title)
+            empty_layout.addWidget(detail)
+            self.plugins_layout.addWidget(empty)
+        else:
+            for plugin in plugins:
+                card = QFrame()
+                card.setObjectName("Panel")
+                card_layout = QVBoxLayout(card)
+                card_layout.setContentsMargins(16, 14, 16, 14)
+                card_layout.setSpacing(6)
+
+                name = QLabel(plugin["name"])
+                name.setObjectName("SettingsTitle")
+
+                description = QLabel(plugin["description"])
+                description.setObjectName("SettingsHint")
+                description.setWordWrap(True)
+
+                metadata = QLabel(
+                    f"Installed  ·  Version {plugin['version']}  ·  {plugin['id']}"
+                )
+
+                card_layout.addWidget(name)
+                card_layout.addWidget(description)
+                card_layout.addWidget(metadata)
+                self.plugins_layout.addWidget(card)
+
+        self.plugins_layout.addStretch(1)
+
+
+    def _locate_plugin(self):
+        source = QFileDialog.getExistingDirectory(
+            self, "Locate a Flowdesk plugin folder",
+            str(self.plugin_manager.plugins_dir.parent),
+        )
+        if not source:
+            return
+        try:
+            installed_path = self.plugin_manager.install_plugin_folder(source)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Plugin not added", str(error))
+            return
+        QMessageBox.information(
+            self, "Plugin added",
+            f"The plugin was added successfully to:\n{installed_path}",
+        )
+        self._refresh_plugins()
+
+    def _open_plugins_folder(self):
+        import os
+        import subprocess
+        import sys
+
+        folder = self.plugin_manager.plugins_dir
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            if sys.platform == "win32":
+                os.startfile(str(folder))
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", str(folder)])
+            else:
+                subprocess.Popen(["xdg-open", str(folder)])
+        except OSError as error:
+            QMessageBox.warning(self, "Could not open folder", str(error))
 
     def _add_about_page(self):
         layout = self._page(
