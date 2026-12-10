@@ -23,9 +23,20 @@ The goal is a dependable offline-first workspace. This README distinguishes impl
 <img width="1919" height="1043" alt="flowdesk-screenshot1" src="https://github.com/user-attachments/assets/667a04c0-857e-4f95-b80c-26a25add290e" />
 <img width="1920" height="1045" alt="Capture3" src="https://github.com/user-attachments/assets/54118fbc-9ba0-4016-8d8b-21ab60a5a4cf" />
 
-## Plugin development
+## Plugin Manager and built-in utilities
 
-See the [Plugin Development Guide](docs/PLUGIN_DEVELOPMENT.md) for the current plugin manifest format, installation steps, built-in utility development, and runtime limitations.
+Flowdesk includes a **Plugins** page under Settings.
+
+- Discover and install plugin folders through their `plugin.json` manifests.
+- View installed plugin names, descriptions, versions, and IDs.
+- Refresh the installed plugin list or open the per-user plugins directory.
+- Use three first-party local utilities: **Workspace Backup**, **Workspace Inspector**, and **Data Exporter**.
+
+The built-in utilities are trusted features shipped with Flowdesk. They are separate from third-party plugins and provide local workspace backup, inspection, and JSON export.
+
+**Third-party plugin limitation:** the current manager validates, installs, and displays plugin metadata only. It does not import or execute third-party Python code, register commands, or extend Studio behavior. Executable plugins require a future documented API and security model.
+
+See the [Plugin Development Guide](docs/PLUGIN_DEVELOPMENT.md) for the manifest format, installation instructions, built-in utility development, and current runtime limitations.
 
 ## The four Studios
 
@@ -223,29 +234,24 @@ V1 should prioritize a coherent, reliable desktop experience over a large featur
 - Improve diagnostics, documentation, and recovery guidance.
 - Preserve project and document compatibility as formats and Studios develop.
 
-### Phase 6: Plugin architecture research
+### Phase 6: Plugin architecture and developer ecosystem
 
-**Longer-term exploration**
+**Initial plugin management is implemented; executable extensions remain future work.**
 
-Consider an extension system only after the core application and project workflows are stable.
+The current Plugins settings page can discover and install third-party plugin metadata from validated `plugin.json` manifests. It also includes three first-party local utilities: Workspace Backup, Workspace Inspector, and Data Exporter.
 
-- Research a maintainable Python-based extension architecture.
-- Define a documented plugin API, lifecycle, and compatibility policy.
-- Design plugin manifests, dependency handling, versioning, and validation.
-- Evaluate isolation and security before allowing third-party code to run.
-- Prepare developer documentation and small example plugins.
+Current third-party plugins are metadata-only. Flowdesk does not load or execute their code, register commands, or extend Studio behavior.
 
-Python plugins can execute code with the permissions of the Flowdesk process. A permission list alone is not a security sandbox, so this risk must be addressed in the architecture rather than hidden behind installation prompts.
+Next steps:
 
-### Phase 7: Plugin Manager and developer ecosystem
-
-**Future direction, dependent on successful architecture research**
-
-- Build a Plugin Manager for discovering, installing, enabling, disabling, updating, and removing extensions.
-- Support independent plugin repositories rather than requiring every plugin to use one hosting service.
-- Consider an official community catalog with contribution guidelines and review checks.
+- Define a documented Python plugin API, lifecycle, and compatibility policy.
+- Design versioning, dependency handling, validation, and clear installation information.
+- Evaluate isolation and security before allowing third-party code to run. Python plugins would otherwise run with the permissions of the Flowdesk process; a permission list alone is not a security sandbox.
+- Expand plugin management carefully, including update, disable, and removal workflows.
+- Consider independent plugin repositories and an optional community catalog.
 - Provide developer templates, API references, and troubleshooting documentation.
-- Make compatibility and security information visible before installation.
+
+See the [Plugin Development Guide](docs/PLUGIN_DEVELOPMENT.md) for the currently supported manifest format and development boundaries.
 
 ### Priorities and scope
 
