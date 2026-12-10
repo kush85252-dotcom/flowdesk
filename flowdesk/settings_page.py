@@ -181,14 +181,12 @@ class SettingsPage(QWidget):
                 widget.deleteLater()
 
         plugins = self.plugin_manager.get_plugins()
-        builtins = self.plugin_manager.get_builtin_plugins()
-        count = len(plugins) + len(builtins)
+        count = len(plugins)
         self.plugin_count.setText(
-            f"{count} plugin{'s' if count != 1 else ''} available "
-            f"({len(plugins)} installed, {len(builtins)} built-in)"
+            f"{count} installed plugin{"s" if count != 1 else ""}"
         )
 
-        if not plugins and not builtins:
+        if not plugins:
             empty = QFrame()
             empty.setObjectName("Panel")
             empty_layout = QVBoxLayout(empty)
@@ -205,7 +203,7 @@ class SettingsPage(QWidget):
             empty_layout.addWidget(detail)
             self.plugins_layout.addWidget(empty)
         else:
-            for plugin in builtins + plugins:
+            for plugin in plugins:
                 card = QFrame()
                 card.setObjectName("Panel")
                 card_layout = QVBoxLayout(card)
@@ -219,11 +217,9 @@ class SettingsPage(QWidget):
                 description.setObjectName("SettingsHint")
                 description.setWordWrap(True)
 
-                source = "Built-in" if plugin.get("builtin") else "Installed"
                 metadata = QLabel(
-                    f"{source}  ·  Version {plugin['version']}  ·  {plugin['id']}"
+                    f"Installed  ·  Version {plugin['version']}  ·  {plugin['id']}"
                 )
-                metadata.setObjectName("Muted")
 
                 card_layout.addWidget(name)
                 card_layout.addWidget(description)
