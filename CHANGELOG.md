@@ -11,6 +11,14 @@ Entries under **Unreleased** describe changes that are part of the current devel
 
 ### Added
 
+#### Plugin Manager and built-in utilities
+- Added a Plugins page to Settings for discovering and managing installed plugin metadata.
+- Added plugin folder installation through validated `plugin.json` manifests.
+- Added installed-plugin details, refresh, and shortcuts to the per-user plugins directory.
+- Added three first-party local utilities: Workspace Backup, Workspace Inspector, and Data Exporter.
+- Added `docs/PLUGIN_DEVELOPMENT.md` with the manifest format, installation steps, built-in utility development guidance, and current runtime limitations.
+- Linked the plugin development guide from the README.
+
 #### Workspace and settings
 - Added a global Standard/Advanced mode switch shared by all four Studios.
 - Added a Settings page with global mode selection, default Studio selection, last-session restoration, workspace preferences, and reset-to-defaults.
