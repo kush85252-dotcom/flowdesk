@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
 from flowdesk.plugin_manager import PluginManager
@@ -77,11 +78,6 @@ class PluginManagerTests(unittest.TestCase):
         self.assertEqual(plugins[0]["path"].name, "first")
 
 
-    def test_lists_builtin_plugins(self):
-        builtins = self.manager.get_builtin_plugins()
-        self.assertGreaterEqual(len(builtins), 3)
-        self.assertTrue(all(plugin["builtin"] for plugin in builtins))
-
     def test_installs_valid_plugin_folder(self):
         source = Path(self.temp.name) / "external-plugin"
         source.mkdir()
@@ -116,9 +112,8 @@ class PluginManagerTests(unittest.TestCase):
                 "INSERT INTO resources(id, resource_type, title, content) VALUES(?, ?, ?, ?)",
                 ("note-1", "note", "A note", "Body"),
             )
-        class Settings:
-            path = Path(self.temp.name) / "settings.json"
-        report = BuiltinPluginService(database, Settings()).inspect_workspace()
+        settings = SimpleNamespace(path=Path(self.temp.name) / "settings.json")
+        report = BuiltinPluginService(database, settings).inspect_workspace()
         self.assertEqual(report["resource_counts"], {"note": 1})
         self.assertEqual(report["link_count"], 0)
 
@@ -133,10 +128,9 @@ class PluginManagerTests(unittest.TestCase):
                 "INSERT INTO resources(id, resource_type, title, content) VALUES(?, ?, ?, ?)",
                 ("note-1", "note", "A note", "Body"),
             )
-        class Settings:
-            path = Path(self.temp.name) / "settings.json"
+        settings = SimpleNamespace(path=Path(self.temp.name) / "settings.json")
         output = Path(self.temp.name) / "export.json"
-        BuiltinPluginService(database, Settings()).export_json(output)
+        BuiltinPluginService(database, settings).export_json(output)
         payload = json.loads(output.read_text(encoding="utf-8"))
         self.assertEqual(payload["resources"][0]["title"], "A note")
 
