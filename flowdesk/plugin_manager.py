@@ -90,42 +90,6 @@ class PluginManager:
         return list(self.discover_plugins())
 
 
-    def get_builtin_plugins(self):
-        """Return metadata for capabilities bundled with Flowdesk.
-
-        These entries are informational until the plugin runtime API is added.
-        """
-        return [
-            {
-                "id": "flowdesk.flowchart-studio",
-                "name": "Flowchart Studio",
-                "version": "1.1.0",
-                "description": "Built-in workspace for creating and editing flowcharts.",
-                "builtin": True,
-            },
-            {
-                "id": "flowdesk.idea-vault",
-                "name": "Idea Vault",
-                "version": "1.1.0",
-                "description": "Built-in workspace for organizing ideas and their relationships.",
-                "builtin": True,
-            },
-            {
-                "id": "flowdesk.notes-studio",
-                "name": "Notes Studio",
-                "version": "1.1.0",
-                "description": "Built-in workspace for writing and organizing notes.",
-                "builtin": True,
-            },
-            {
-                "id": "flowdesk.research-studio",
-                "name": "Research Studio",
-                "version": "1.1.0",
-                "description": "Built-in workspace for browsing and collecting research sources.",
-                "builtin": True,
-            },
-        ]
-
     def install_plugin_folder(self, source):
         """Copy a valid plugin folder into the user's plugins directory."""
         selected_path = Path(source).expanduser()
