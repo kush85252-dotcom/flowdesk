@@ -11,7 +11,7 @@ from pathlib import Path
 from PySide6.QtCore import QStandardPaths
 
 
-_PLUGIN_ID_PATTERN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]*\\Z")
+_PLUGIN_ID_PATTERN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]*\Z")
 
 
 class PluginManager:
