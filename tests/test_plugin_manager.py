@@ -76,6 +76,34 @@ class PluginManagerTests(unittest.TestCase):
         self.assertEqual(len(plugins), 1)
         self.assertEqual(plugins[0]["path"].name, "first")
 
+
+    def test_lists_builtin_plugins(self):
+        builtins = self.manager.get_builtin_plugins()
+        self.assertGreaterEqual(len(builtins), 3)
+        self.assertTrue(all(plugin["builtin"] for plugin in builtins))
+
+    def test_installs_valid_plugin_folder(self):
+        source = Path(self.temp.name) / "external-plugin"
+        source.mkdir()
+        (source / "plugin.json").write_text(
+            json.dumps({
+                "id": "external.sample",
+                "name": "External Sample",
+                "version": "1.0.0",
+                "description": "A test plugin.",
+            }),
+            encoding="utf-8",
+        )
+        destination = self.manager.install_plugin_folder(source)
+        self.assertTrue((destination / "plugin.json").is_file())
+        self.assertEqual(self.manager.get_plugins()[0]["id"], "external.sample")
+
+    def test_rejects_plugin_folder_without_manifest(self):
+        source = Path(self.temp.name) / "not-a-plugin"
+        source.mkdir()
+        with self.assertRaises(ValueError):
+            self.manager.install_plugin_folder(source)
+
     def test_creates_missing_plugins_directory(self):
         self.assertFalse(self.plugins_dir.exists())
 
