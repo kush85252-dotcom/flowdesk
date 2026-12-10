@@ -1,8 +1,9 @@
 """Settings interface backed by the persistent JSON settings manager."""
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget,
-    QMessageBox, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
+    QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel,
+    QListWidget, QMessageBox, QPushButton, QScrollArea, QStackedWidget,
+    QVBoxLayout, QWidget
 )
 
 
@@ -135,11 +136,19 @@ class SettingsPage(QWidget):
         toolbar = QHBoxLayout()
         self.plugin_count = QLabel("Scanning plugins…")
         self.plugin_count.setObjectName("Muted")
+        locate = QPushButton("Locate Plugin")
+        locate.setObjectName("Primary")
+        locate.clicked.connect(self._locate_plugin)
+        open_folder = QPushButton("Open Plugins Folder")
+        open_folder.setObjectName("Secondary")
+        open_folder.clicked.connect(self._open_plugins_folder)
         refresh = QPushButton("Refresh")
         refresh.setObjectName("Secondary")
         refresh.clicked.connect(self._refresh_plugins)
         toolbar.addWidget(self.plugin_count)
         toolbar.addStretch(1)
+        toolbar.addWidget(locate)
+        toolbar.addWidget(open_folder)
         toolbar.addWidget(refresh)
         layout.addLayout(toolbar)
 
@@ -172,12 +181,14 @@ class SettingsPage(QWidget):
                 widget.deleteLater()
 
         plugins = self.plugin_manager.get_plugins()
-        count = len(plugins)
+        builtins = self.plugin_manager.get_builtin_plugins()
+        count = len(plugins) + len(builtins)
         self.plugin_count.setText(
-            f"{count} plugin{'s' if count != 1 else ''} discovered"
+            f"{count} plugin{'s' if count != 1 else ''} available "
+            f"({len(plugins)} installed, {len(builtins)} built-in)"
         )
 
-        if not plugins:
+        if not plugins and not builtins:
             empty = QFrame()
             empty.setObjectName("Panel")
             empty_layout = QVBoxLayout(empty)
@@ -194,7 +205,7 @@ class SettingsPage(QWidget):
             empty_layout.addWidget(detail)
             self.plugins_layout.addWidget(empty)
         else:
-            for plugin in plugins:
+            for plugin in builtins + plugins:
                 card = QFrame()
                 card.setObjectName("Panel")
                 card_layout = QVBoxLayout(card)
@@ -208,8 +219,9 @@ class SettingsPage(QWidget):
                 description.setObjectName("SettingsHint")
                 description.setWordWrap(True)
 
+                source = "Built-in" if plugin.get("builtin") else "Installed"
                 metadata = QLabel(
-                    f"Version {plugin['version']}  ·  {plugin['id']}"
+                    f"{source}  ·  Version {plugin['version']}  ·  {plugin['id']}"
                 )
                 metadata.setObjectName("Muted")
 
@@ -219,6 +231,42 @@ class SettingsPage(QWidget):
                 self.plugins_layout.addWidget(card)
 
         self.plugins_layout.addStretch(1)
+
+
+    def _locate_plugin(self):
+        source = QFileDialog.getExistingDirectory(
+            self, "Locate a Flowdesk plugin folder",
+            str(self.plugin_manager.plugins_dir.parent),
+        )
+        if not source:
+            return
+        try:
+            installed_path = self.plugin_manager.install_plugin_folder(source)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Plugin not added", str(error))
+            return
+        QMessageBox.information(
+            self, "Plugin added",
+            f"The plugin was added successfully to:\n{installed_path}",
+        )
+        self._refresh_plugins()
+
+    def _open_plugins_folder(self):
+        import os
+        import subprocess
+        import sys
+
+        folder = self.plugin_manager.plugins_dir
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            if sys.platform == "win32":
+                os.startfile(str(folder))
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", str(folder)])
+            else:
+                subprocess.Popen(["xdg-open", str(folder)])
+        except OSError as error:
+            QMessageBox.warning(self, "Could not open folder", str(error))
 
     def _add_about_page(self):
         layout = self._page(
