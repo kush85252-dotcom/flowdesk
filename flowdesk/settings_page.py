@@ -146,8 +146,16 @@ class SettingsPage(QWidget):
         self.plugins_scroll = QScrollArea()
         self.plugins_scroll.setWidgetResizable(True)
         self.plugins_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        # QScrollArea paints its viewport separately from the scroll area itself.
+        # Keep that viewport transparent so the dark Settings background shows
+        # through instead of the platform's default white viewport.
+        self.plugins_scroll.viewport().setStyleSheet("background: transparent; border: 0;")
 
         self.plugins_content = QWidget()
+        self.plugins_content.setAttribute(
+            Qt.WidgetAttribute.WA_TranslucentBackground, True
+        )
+        self.plugins_content.setStyleSheet("background: transparent;")
         self.plugins_layout = QVBoxLayout(self.plugins_content)
         self.plugins_layout.setContentsMargins(0, 4, 4, 4)
         self.plugins_layout.setSpacing(10)
