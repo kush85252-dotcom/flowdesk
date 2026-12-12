@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
 
@@ -161,8 +162,6 @@ class PluginManagerTests(unittest.TestCase):
         self.assertFalse((self.plugins_dir / "linked.plugin").exists())
 
     def test_rejects_oversized_plugin_file(self):
-        from flowdesk.plugin_manager import _MAX_PLUGIN_BYTES
-
         source = Path(self.temp.name) / "large-plugin"
         source.mkdir()
         (source / "plugin.json").write_text(
@@ -171,9 +170,10 @@ class PluginManagerTests(unittest.TestCase):
                 "description": "An oversized plugin."
             }), encoding="utf-8"
         )
-        (source / "payload.bin").write_bytes(b"x" * (_MAX_PLUGIN_BYTES + 1))
-        with self.assertRaises(ValueError):
-            self.manager.install_plugin_folder(source)
+        (source / "payload.bin").write_bytes(b"x" * 11)
+        with patch("flowdesk.plugin_manager._MAX_PLUGIN_BYTES", 10):
+            with self.assertRaises(ValueError):
+                self.manager.install_plugin_folder(source)
 
     def test_rejects_oversized_manifest(self):
         from flowdesk.plugin_manager import _MAX_MANIFEST_BYTES
