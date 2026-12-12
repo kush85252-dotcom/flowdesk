@@ -2,10 +2,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
-
-from PySide6.QtCore import QStandardPaths
-
 from flowdesk.settings_manager import SettingsManager
 
 
@@ -13,14 +9,9 @@ class SettingsManagerSecurityTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.config_dir = Path(self.temp.name) / "config"
-        self.location_patch = patch.object(
-            QStandardPaths, "writableLocation", return_value=str(self.config_dir)
-        )
-        self.location_patch.start()
-        self.manager = SettingsManager()
+        self.manager = SettingsManager(config_dir=self.config_dir)
 
     def tearDown(self):
-        self.location_patch.stop()
         self.temp.cleanup()
 
     def test_rejects_unknown_settings_keys(self):
