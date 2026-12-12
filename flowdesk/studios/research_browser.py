@@ -26,16 +26,25 @@ class ResearchPage(QWebEnginePage):
     """Restrict top-level navigation to ordinary web pages."""
 
     def acceptNavigationRequest(self, url, navigation_type, is_main_frame):
-        if not is_main_frame:
+        # Apply the scheme policy to subframes too. Otherwise a trusted HTTP
+        # page could navigate an embedded frame to a local or custom URL.
+        scheme = url.scheme().lower()
+        if scheme in ("http", "https"):
             return True
-        return url.scheme().lower() in ("http", "https") or url.toString() == "about:blank"
+        return is_main_frame and url.toString() == "about:blank"
 
 
 class BrowserView(QWebEngineView):
     def __init__(self, profile, new_tab_callback, parent=None):
         super().__init__(parent)
         self._new_tab_callback = new_tab_callback
-        self.setPage(ResearchPage(profile, self))
+        page = ResearchPage(profile, self)
+        page.featurePermissionRequested.connect(
+            lambda origin, feature, page=page: page.setFeaturePermission(
+                origin, feature, QWebEnginePage.PermissionPolicy.PermissionDenied
+            )
+        )
+        self.setPage(page)
 
     def createWindow(self, window_type):
         # Links that request a new window open in a new in-app tab.

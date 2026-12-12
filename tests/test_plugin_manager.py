@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
 
@@ -139,6 +140,51 @@ class PluginManagerTests(unittest.TestCase):
 
         self.assertEqual(self.manager.get_plugins(), [])
         self.assertTrue(self.plugins_dir.is_dir())
+
+
+    def test_rejects_nested_symbolic_link(self):
+        source = Path(self.temp.name) / "linked-plugin"
+        source.mkdir()
+        (source / "plugin.json").write_text(
+            json.dumps({
+                "id": "linked.plugin", "name": "Linked", "version": "1",
+                "description": "A plugin with a link."
+            }), encoding="utf-8"
+        )
+        outside = Path(self.temp.name) / "outside.txt"
+        outside.write_text("not plugin content", encoding="utf-8")
+        try:
+            (source / "linked.txt").symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symbolic links are unavailable on this system.")
+        with self.assertRaises(ValueError):
+            self.manager.install_plugin_folder(source)
+        self.assertFalse((self.plugins_dir / "linked.plugin").exists())
+
+    def test_rejects_oversized_plugin_file(self):
+        source = Path(self.temp.name) / "large-plugin"
+        source.mkdir()
+        (source / "plugin.json").write_text(
+            json.dumps({
+                "id": "large.plugin", "name": "Large", "version": "1",
+                "description": "An oversized plugin."
+            }), encoding="utf-8"
+        )
+        (source / "payload.bin").write_bytes(b"x" * 11)
+        with patch("flowdesk.plugin_manager._MAX_PLUGIN_BYTES", 10):
+            with self.assertRaises(ValueError):
+                self.manager.install_plugin_folder(source)
+
+    def test_rejects_oversized_manifest(self):
+        from flowdesk.plugin_manager import _MAX_MANIFEST_BYTES
+
+        source = Path(self.temp.name) / "large-manifest"
+        source.mkdir()
+        (source / "plugin.json").write_text(
+            " " * (_MAX_MANIFEST_BYTES + 1), encoding="utf-8"
+        )
+        with self.assertRaises(ValueError):
+            self.manager.install_plugin_folder(source)
 
 
 if __name__ == "__main__":
