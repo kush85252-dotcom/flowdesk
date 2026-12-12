@@ -44,12 +44,16 @@ class SettingsManager(QObject):
         self.load()
 
     def load(self):
-        self.directory.mkdir(parents=True, exist_ok=True)
-        if not self.path.exists():
-            self.save()
-            return
-
         try:
+            self.directory.mkdir(parents=True, exist_ok=True)
+            if self.path.is_symlink():
+                raise ValueError("Settings file cannot be a symbolic link.")
+            if not self.path.exists():
+                self.save()
+                return
+
+            if self.path.stat().st_size > 1024 * 1024:
+                raise ValueError("Settings file exceeds the size limit.")
             raw = json.loads(
                 self.path.read_text(encoding="utf-8"),
                 parse_constant=lambda value: (_ for _ in ()).throw(
@@ -65,7 +69,7 @@ class SettingsManager(QObject):
             self.save()
 
     def _preserve_corrupt_file(self):
-        if not self.path.exists():
+        if not self.path.exists() or self.path.is_symlink():
             return
         backup = self.path.with_name("settings.corrupt.json")
         counter = 1
@@ -111,6 +115,8 @@ class SettingsManager(QObject):
         return merged
 
     def get(self, key, default=None):
+        if not isinstance(key, str) or not key:
+            return default
         value = self._data
         for part in key.split("."):
             if not isinstance(value, dict) or part not in value:
@@ -119,28 +125,53 @@ class SettingsManager(QObject):
         return value
 
     def set(self, key, value):
+        if not isinstance(key, str) or not key or any(not part for part in key.split(".")):
+            raise ValueError("Invalid settings key.")
         parts = key.split(".")
-        target = self._data
+        candidate = copy.deepcopy(self._data)
+        target = candidate
         for part in parts[:-1]:
-            target = target.setdefault(part, {})
-        if target.get(parts[-1]) == value:
-            return
-        target[parts[-1]] = value
-        self.save()
-        self.settings_changed.emit(key, value)
+            if not isinstance(target, dict) or part not in target or not isinstance(target[part], dict):
+                raise ValueError("Unknown settings key.")
+            target = target[part]
+        leaf = parts[-1]
+        if leaf not in target:
+            raise ValueError("Unknown settings key.")
+        if target[leaf] == value:
+            return True
+        target[leaf] = value
+        candidate = self._validated_merge(candidate)
+        previous = self._data
+        self._data = candidate
+        if not self.save():
+            self._data = previous
+            return False
+        self.settings_changed.emit(key, self.get(key))
+        return True
 
     def reset(self):
+        previous = self._data
         self._data = copy.deepcopy(DEFAULTS)
-        self.save()
+        if not self.save():
+            self._data = previous
+            return False
         self.settings_changed.emit("*", None)
+        return True
 
     def save(self):
-        self.directory.mkdir(parents=True, exist_ok=True)
-        payload = json.dumps(self._data, indent=2, ensure_ascii=False).encode("utf-8")
-        file = QSaveFile(str(self.path))
-        if not file.open(QIODevice.OpenModeFlag.WriteOnly):
+        try:
+            self.directory.mkdir(parents=True, exist_ok=True)
+            if self.path.is_symlink():
+                return False
+            payload = json.dumps(
+                self._data, indent=2, ensure_ascii=False, allow_nan=False
+            ).encode("utf-8")
+            file = QSaveFile(str(self.path))
+            if not file.open(QIODevice.OpenModeFlag.WriteOnly):
+                return False
+            if file.write(payload) != len(payload):
+                file.cancelWriting()
+                return False
+            return bool(file.commit())
+        except (OSError, TypeError, ValueError, OverflowError):
             return False
-        if file.write(payload) != len(payload):
-            file.cancelWriting()
-            return False
-        return bool(file.commit())
