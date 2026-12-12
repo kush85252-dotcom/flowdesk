@@ -162,6 +162,10 @@ class PluginManager:
             # The source tree was checked for links and special files. Do not
             # follow links if the tree changes between validation and copying.
             shutil.copytree(source_path, staged_plugin, symlinks=True)
+            _validate_plugin_tree(staged_plugin)
+            staged_manifest = _validate_manifest(_read_manifest(staged_plugin / "plugin.json"))
+            if staged_manifest != manifest:
+                raise ValueError("The plugin changed while it was being installed.")
             os.replace(staged_plugin, destination)
         except OSError as error:
             raise ValueError("The plugin could not be installed safely.") from error
