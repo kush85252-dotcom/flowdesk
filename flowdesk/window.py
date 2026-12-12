@@ -1,6 +1,8 @@
 """Main Flowdesk window and polished workspace dashboard."""
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QKeySequence
+from pathlib import Path
+
+from PySide6.QtGui import QAction, QKeySequence, QIcon
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
     QGraphicsView, QInputDialog, QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
@@ -435,6 +437,8 @@ class PlaceholderPage(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self, database: Database, settings: SettingsManager | None = None):
         super().__init__()
+        icon_path = Path(__file__).resolve().parent.parent / "assets" / "flowdesk.png"
+        self.setWindowIcon(QIcon(str(icon_path)))
         self.database = database
         self.settings = settings or SettingsManager(self)
         self.setWindowTitle("Flowdesk")
