@@ -33,9 +33,9 @@ class SettingsManager(QObject):
 
     settings_changed = Signal(str, object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, config_dir=None):
         super().__init__(parent)
-        config_root = QStandardPaths.writableLocation(
+        config_root = config_dir or QStandardPaths.writableLocation(
             QStandardPaths.StandardLocation.AppConfigLocation
         )
         self.directory = Path(config_root) if config_root else Path.home() / ".flowdesk"
