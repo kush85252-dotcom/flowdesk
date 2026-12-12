@@ -141,6 +141,11 @@ class SettingsManager(QObject):
             return True
         target[leaf] = value
         candidate = self._validated_merge(candidate)
+        checked = candidate
+        for part in parts:
+            checked = checked[part]
+        if checked != value or type(checked) is not type(value):
+            raise ValueError("Invalid value for settings key.")
         previous = self._data
         self._data = candidate
         if not self.save():
