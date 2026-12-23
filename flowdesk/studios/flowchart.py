@@ -617,9 +617,16 @@ class FlowchartStudio(QWidget):
         center = QWidget()
         center_layout = QVBoxLayout(center)
         center_layout.setContentsMargins(0, 0, 0, 0)
-        center_layout.setSpacing(5)
+        center_layout.setSpacing(8)
+        canvas_bar = QHBoxLayout()
+        self.palette_toggle = self._button("Shapes", self.toggle_palette)
+        self.inspector_toggle = self._button("Inspector", self.toggle_inspector)
+        canvas_bar.addWidget(self.palette_toggle)
+        canvas_bar.addWidget(self.inspector_toggle)
+        canvas_bar.addStretch()
         self.canvas_hint = self._label("HOVER A SHAPE  •  DRAG A BLUE ARROW TO CONNECT  •  DRAG BODY TO MOVE", "Muted")
-        center_layout.addWidget(self.canvas_hint)
+        canvas_bar.addWidget(self.canvas_hint)
+        center_layout.addLayout(canvas_bar)
         self.scene = FlowScene()
         self.advanced_panel = create_advanced_panel('flowchart', self)
         root.addWidget(self.advanced_panel)
@@ -630,7 +637,7 @@ class FlowchartStudio(QWidget):
         self.scene.connect_dragged.connect(self.finish_drag_connection)
         center_layout.addWidget(self.view, 1)
 
-        right = self._panel("FORMAT")
+        right = self._panel("INSPECTOR")
         right.setMinimumWidth(205); right.setMaximumWidth(260)
         right_layout = QVBoxLayout(right)
         right_layout.setContentsMargins(13, 13, 13, 13)
@@ -676,12 +683,22 @@ class FlowchartStudio(QWidget):
         right_layout.addStretch()
         right_layout.addWidget(self._label("FLOWDESK  •  LOCAL-FIRST", "Muted"))
 
-        splitter.addWidget(left); splitter.addWidget(center); splitter.addWidget(right)
+        self.palette_panel = left\n        self.inspector_panel = right\n        splitter.addWidget(left); splitter.addWidget(center); splitter.addWidget(right)
         splitter.setSizes([205, 850, 230])
         root.addWidget(splitter, 1)
         self._history = []
         self._history_index = -1
         self._record_history()
+
+    def toggle_palette(self):
+        visible = not self.palette_panel.isVisible()
+        self.palette_panel.setVisible(visible)
+        self.palette_toggle.setText("Hide shapes" if visible else "Show shapes")
+
+    def toggle_inspector(self):
+        visible = not self.inspector_panel.isVisible()
+        self.inspector_panel.setVisible(visible)
+        self.inspector_toggle.setText("Hide inspector" if visible else "Show inspector")
 
     def _panel(self, title):
         panel = QFrame()
