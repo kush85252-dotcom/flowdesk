@@ -179,7 +179,7 @@ class IdeaVaultStudio(QWidget):
         editor_layout.addLayout(meta)
         self.idea_collection = QComboBox()
         editor_layout.addWidget(self.idea_collection)
-        self.links_panel = ResourceLinksPanel(database, lambda: self.current_idea_id)
+        self.links_panel = ResourceLinksPanel(self.db, lambda: self.current_idea_id)
         editor_layout.addWidget(self.links_panel)
         footer = QHBoxLayout()
         self.editor_status = _label("Ideas stay local.", "Muted")
