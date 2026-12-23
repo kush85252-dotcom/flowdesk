@@ -528,6 +528,7 @@ class FlowchartStudio(QWidget):
         super().__init__()
         self.db = database
         self.resource_id = "flowchart-workspace"
+        self._ready_for_persistence = False
         self.nodes = []
         self.edges = []
         self.current_path = None
@@ -541,6 +542,7 @@ class FlowchartStudio(QWidget):
         else:
             self._create_starter_diagram()
         self.view.centerOn(0, 40)
+        self._ready_for_persistence = True
         self._record_history()
 
     def _create_starter_diagram(self):
@@ -1086,7 +1088,7 @@ class FlowchartStudio(QWidget):
         self._persist_resource(snapshot)
 
     def _persist_resource(self, snapshot=None):
-        if self.db is None:
+        if self.db is None or not self._ready_for_persistence:
             return
         data = snapshot if snapshot is not None else self._serialize()
         content = json.dumps(data, ensure_ascii=False)
