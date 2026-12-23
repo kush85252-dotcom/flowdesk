@@ -59,13 +59,13 @@ class NotesEditor(StoreEditor):
         self.root.setSpacing(10)
 
         header = QHBoxLayout()
+        self.root.removeWidget(self.page_heading)
         header.addWidget(self.page_heading)
         header.addStretch()
         self.word_count = QLabel("0 words")
         self.word_count.setObjectName("Muted")
         header.addWidget(self.word_count)
         self.root.insertLayout(0, header)
-        self.page_heading.hide()
 
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search your notes…")
