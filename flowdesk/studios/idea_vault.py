@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QMessageBox,
     QPushButton, QSplitter, QStackedWidget, QTextEdit, QVBoxLayout, QWidget,
-    QComboBox, QInputDialog,
+    QComboBox, QInputDialog, QScrollArea,
 )
 from flowdesk.studios.mindmap import MindMapStudio
 
@@ -88,20 +88,54 @@ class IdeaVaultStudio(QWidget):
 
     def _build_overview(self):
         page, layout = self._page(
-            "Your ideas, in one place.",
-            "Capture a thought, give it room to grow, and connect it to the bigger picture.",
+            "Your ideas, in motion.",
+            "A visual board for everything you're exploring, building, or keeping for later.",
         )
+        top = QHBoxLayout()
         self.overview_stats = _label("", "PanelTitle")
-        layout.addWidget(self.overview_stats)
-        actions = QHBoxLayout()
-        actions.addWidget(_button("＋  New idea", self.new_idea, True))
-        actions.addWidget(_button("Browse all ideas", lambda: self.navigate(1)))
-        actions.addStretch()
-        layout.addLayout(actions)
-        layout.addWidget(_label("RECENTLY UPDATED", "Tagline"))
+        top.addWidget(self.overview_stats)
+        top.addStretch()
+        top.addWidget(_button("＋  New idea", self.new_idea, True))
+        top.addWidget(_button("Open library", lambda: self.navigate(1)))
+        layout.addLayout(top)
+
+        board_scroll = QScrollArea()
+        board_scroll.setWidgetResizable(True)
+        board_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        board_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        board = QWidget()
+        self._status_lanes = {}
+        lane_row = QHBoxLayout(board)
+        lane_row.setContentsMargins(0, 2, 0, 8)
+        lane_row.setSpacing(10)
+        for status in ("Inbox", "Exploring", "In progress", "Ready", "On hold"):
+            lane = QFrame()
+            lane.setObjectName("Panel")
+            lane.setMinimumWidth(190)
+            lane.setMaximumWidth(270)
+            lane_layout = QVBoxLayout(lane)
+            lane_layout.setContentsMargins(10, 11, 10, 10)
+            lane_layout.setSpacing(8)
+            header = QHBoxLayout()
+            title = _label(status.upper(), "Tagline")
+            count = _label("0", "Muted")
+            header.addWidget(title)
+            header.addStretch()
+            header.addWidget(count)
+            lane_layout.addLayout(header)
+            cards = QVBoxLayout()
+            cards.setSpacing(8)
+            lane_layout.addLayout(cards)
+            lane_layout.addStretch(1)
+            lane_row.addWidget(lane)
+            self._status_lanes[status] = (cards, count)
+        lane_row.addStretch(1)
+        board_scroll.setWidget(board)
+        layout.addWidget(board_scroll, 1)
+
         self.recent_list = QListWidget()
+        self.recent_list.setVisible(False)
         self.recent_list.itemDoubleClicked.connect(self._open_recent)
-        layout.addWidget(self.recent_list, 1)
         return page
 
     def _build_ideas(self):
@@ -332,9 +366,53 @@ class IdeaVaultStudio(QWidget):
         self.overview_stats.setText(
             f"{len(ideas)} ideas     ·     {len(collections)} collections"
         )
-        self.recent_list.clear()
-        for row in ideas[:8]:
-            self.recent_list.addItem(row["title"])
+        if not hasattr(self, "_status_lanes"):
+            return
+        for cards, count in self._status_lanes.values():
+            while cards.count():
+                item = cards.takeAt(0)
+                widget = item.widget()
+                if widget:
+                    widget.deleteLater()
+        grouped = {status: [] for status in self._status_lanes}
+        for row in ideas:
+            status = self._decode(row).get("status", "Inbox")
+            grouped.setdefault(status if status in grouped else "Inbox", []).append(row)
+        for status, (cards, count) in self._status_lanes.items():
+            rows = grouped.get(status, [])
+            count.setText(str(len(rows)))
+            for row in rows:
+                data = self._decode(row)
+                description = data.get("description", "").strip().replace("\\n", " ")
+                preview = description[:88] + ("…" if len(description) > 88 else "")
+                tags = "  ·  ".join(data.get("tags", [])[:2])
+                label = row["title"] or "Untitled idea"
+                if preview:
+                    label += "\\n" + preview
+                if tags:
+                    label += "\\n#" + tags.replace("  ·  ", "  #")
+                card = QPushButton(label)
+                card.setCursor(Qt.CursorShape.PointingHandCursor)
+                card.setStyleSheet(
+                    "QPushButton { text-align:left; white-space:normal; "
+                    "background:#17283d; color:#dce8f8; border:1px solid #2b405c; "
+                    "border-radius:9px; padding:11px; font-size:10px; }"
+                    "QPushButton:hover { background:#203b5b; border-color:#6095d2; }"
+                )
+                card.clicked.connect(
+                    lambda checked=False, idea_id=row["id"]: self._open_idea_by_id(idea_id)
+                )
+                cards.addWidget(card)
+            if not rows:
+                empty = _label("Nothing here yet", "Muted")
+                cards.addWidget(empty)
+
+    def _open_idea_by_id(self, idea_id):
+        self.navigate(1)
+        for index, row in enumerate(self._ideas):
+            if row["id"] == idea_id:
+                self.idea_list.setCurrentRow(index)
+                return
 
     def _open_recent(self, item):
         self.navigate(1)
