@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QComboBox, QInputDialog, QGridLayout,
 )
 from flowdesk.studios.mindmap import MindMapStudio
+from flowdesk.studios.editors import ResourceLinksPanel
 
 
 def _label(text, name=None):
@@ -178,6 +179,8 @@ class IdeaVaultStudio(QWidget):
         editor_layout.addLayout(meta)
         self.idea_collection = QComboBox()
         editor_layout.addWidget(self.idea_collection)
+        self.links_panel = ResourceLinksPanel(database, lambda: self.current_idea_id)
+        editor_layout.addWidget(self.links_panel)
         footer = QHBoxLayout()
         self.editor_status = _label("Ideas stay local.", "Muted")
         footer.addWidget(self.editor_status)
@@ -422,6 +425,7 @@ class IdeaVaultStudio(QWidget):
         self.idea_status.setCurrentText(data.get("status", "Inbox"))
         self._refresh_collection_combo(data.get("collection_id"))
         self.editor_status.setText("Last updated: " + (row["updated_at"] or "just now"))
+        self.links_panel.refresh()
 
     def _refresh_collection_combo(self, selected=None):
         self.idea_collection.blockSignals(True)
@@ -442,6 +446,7 @@ class IdeaVaultStudio(QWidget):
         self.idea_tags.clear()
         self.idea_status.setCurrentText("Inbox")
         self._refresh_collection_combo()
+        self.links_panel.refresh()
         self.idea_title.setFocus()
 
     def save_idea(self):
@@ -467,6 +472,7 @@ class IdeaVaultStudio(QWidget):
             )
         self.current_idea_id = idea_id
         self.editor_status.setText("Saved locally.")
+        self.links_panel.refresh()
         self.refresh_all()
         self.refresh_ideas()
         for i, row in enumerate(self._ideas):
