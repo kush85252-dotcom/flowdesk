@@ -561,127 +561,115 @@ class FlowchartStudio(QWidget):
     def _build_ui(self):
         self.setStyleSheet("""
             QWidget { color:#e8f0fb; font-family:'Segoe UI'; font-size:10pt; }
-            QWidget#FlowRoot { background:#0d1725; }
+            QWidget#FlowRoot { background:#0b1421; }
             QFrame#Panel { background:#111e2e; border:1px solid #26384f; border-radius:10px; }
             QLabel#PanelHead { color:#e8f0fb; font-size:10pt; font-weight:700; }
             QLabel#Muted { color:#8fa2bb; font-size:8pt; }
             QPushButton#Primary { background:#397ed8; border:1px solid #6aa5ff; border-radius:7px; padding:8px 12px; font-weight:700; }
             QPushButton#Primary:hover { background:#5595ed; }
-            QPushButton#Secondary, QToolButton { background:#1a2a3e; border:1px solid #30445e; border-radius:7px; padding:7px 10px; color:#dce8f8; }
+            QPushButton#Secondary, QToolButton { background:#17283c; border:1px solid #30445e; border-radius:7px; padding:7px 10px; color:#dce8f8; }
             QPushButton#Secondary:hover, QToolButton:hover { background:#263c57; }
             QLineEdit, QComboBox, QDoubleSpinBox { background:#0c1725; border:1px solid #30445e; border-radius:6px; padding:7px; color:#e8f0fb; }
-            QScrollArea { border:0; background:#111e2e; }
-            QScrollArea QWidget#qt_scrollarea_viewport { background:#111e2e; }
-            QWidget#ShapePaletteBody { background:#111e2e; }
-            QScrollBar:vertical { background:#0c1725; width:9px; margin:2px; border-radius:4px; }
-            QScrollBar::handle:vertical { background:#30445e; min-height:24px; border-radius:4px; }
-            QScrollBar::handle:vertical:hover { background:#48688e; }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }
         """)
         root = QVBoxLayout(self)
-        root.setContentsMargins(12, 10, 12, 12)
-        root.setSpacing(10)
+        root.setContentsMargins(10, 8, 10, 10)
+        root.setSpacing(8)
+        command = QFrame()
+        command.setObjectName("Panel")
+        row = QHBoxLayout(command)
+        row.setContentsMargins(10, 7, 10, 7)
+        self.canvas_hint = self._label("FLOWCHART CANVAS  ·  DRAG TO MOVE  ·  BLUE PORTS TO CONNECT", "Muted")
+        row.addWidget(self.canvas_hint, 1)
+        self.shape_picker = QComboBox()
+        self.shape_picker.addItems([title for title, _kind in NODE_TYPES])
+        self.shape_picker.setMinimumWidth(150)
+        row.addWidget(self.shape_picker)
+        row.addWidget(self._button("+ Add shape", self._add_picked_shape, True))
+        self.connect_button = self._button("↗ Connect", self.toggle_connect)
+        row.addWidget(self.connect_button)
+        row.addWidget(self._button("Select", self.select_tool))
+        row.addWidget(self._button("Fit canvas", self.fit_canvas))
+        root.addWidget(command)
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
-        left = self._panel("SHAPES")
-        left.setMinimumWidth(185); left.setMaximumWidth(230)
-        left_layout = QVBoxLayout(left)
-        left_layout.setContentsMargins(12, 12, 12, 12)
-        left_layout.addWidget(self._label("Add a shape to the canvas", "Muted"))
-        self.shape_search = QLineEdit()
-        self.shape_search.setPlaceholderText("Search shapes…")
-        self.shape_search.textChanged.connect(self.filter_shapes)
-        left_layout.addWidget(self.shape_search)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        shape_body = QWidget()
-        shape_body.setObjectName("ShapePaletteBody")
-        shape_body.setStyleSheet("background-color: #111e2e;")
-        scroll.setStyleSheet("QScrollArea { background-color: #111e2e; border: 0; } QScrollArea QWidget#qt_scrollarea_viewport { background-color: #111e2e; }")
-        self.shape_list = QVBoxLayout(shape_body)
-        self.shape_list.setContentsMargins(0, 4, 0, 0)
-        self.shape_list.setSpacing(6)
-        self.shape_buttons = []
-        for title, kind in NODE_TYPES:
-            button = self._button("◇   " + title, lambda checked=False, k=kind: self.add_from_palette(k))
-            button.setToolTip("Add " + title)
-            button.setStyleSheet("text-align:left;padding:9px;")
-            button.setProperty("search_text", title.lower())
-            self.shape_list.addWidget(button)
-            self.shape_buttons.append(button)
-        self.shape_list.addStretch()
-        scroll.setWidget(shape_body)
-        left_layout.addWidget(scroll, 1)
-        left_layout.addWidget(self._label("Add a shape, then hover it to reveal connection arrows.", "Muted"))
-
         center = QWidget()
         center_layout = QVBoxLayout(center)
         center_layout.setContentsMargins(0, 0, 0, 0)
-        center_layout.setSpacing(5)
-        self.canvas_hint = self._label("HOVER A SHAPE  •  DRAG A BLUE ARROW TO CONNECT  •  DRAG BODY TO MOVE", "Muted")
-        center_layout.addWidget(self.canvas_hint)
         self.scene = FlowScene()
         self.advanced_panel = create_advanced_panel('flowchart', self)
+        self.advanced_panel.setVisible(False)
         root.addWidget(self.advanced_panel)
         self.view = FlowView(self.scene)
+        self.view.setMinimumWidth(420)
+        self.view.setStyleSheet("QGraphicsView { background:#0a1320; border:1px solid #26384f; border-radius:12px; }")
         self.scene.node_selected.connect(self.inspect_item)
         self.scene.edit_committed.connect(self._record_history)
         self.scene.connect_clicked.connect(self.finish_connection)
         self.scene.connect_dragged.connect(self.finish_drag_connection)
         center_layout.addWidget(self.view, 1)
-
-        right = self._panel("FORMAT")
-        right.setMinimumWidth(205); right.setMaximumWidth(260)
-        right_layout = QVBoxLayout(right)
-        right_layout.setContentsMargins(13, 13, 13, 13)
-        right_layout.setSpacing(9)
+        splitter.addWidget(center)
+        right = self._panel("INSPECTOR")
+        right.setMinimumWidth(205)
+        right.setMaximumWidth(270)
+        layout = QVBoxLayout(right)
+        layout.setContentsMargins(13, 13, 13, 13)
+        layout.setSpacing(9)
         self.inspector_title = self._label("Nothing selected", "PanelHead")
-        right_layout.addWidget(self.inspector_title)
-        right_layout.addWidget(self._label("LABEL", "Muted"))
+        layout.addWidget(self.inspector_title)
+        layout.addWidget(self._label("LABEL", "Muted"))
         self.label_edit = QLineEdit()
         self.label_edit.setPlaceholderText("Select a shape")
         self.label_edit.editingFinished.connect(self.apply_label)
-        right_layout.addWidget(self.label_edit)
-        right_layout.addWidget(self._label("SHAPE TYPE", "Muted"))
+        layout.addWidget(self.label_edit)
+        layout.addWidget(self._label("SHAPE TYPE", "Muted"))
         self.kind_combo = QComboBox()
         self.kind_combo.addItems([x[0] for x in NODE_TYPES])
         self.kind_combo.currentIndexChanged.connect(self.apply_kind)
-        right_layout.addWidget(self.kind_combo)
-        right_layout.addWidget(self._label("FILL COLOR", "Muted"))
+        layout.addWidget(self.kind_combo)
+        layout.addWidget(self._label("FILL COLOR", "Muted"))
         self.fill_button = self._button("Choose fill…", self.choose_fill)
-        right_layout.addWidget(self.fill_button)
-        right_layout.addWidget(self._label("WIDTH", "Muted"))
+        layout.addWidget(self.fill_button)
+        layout.addWidget(self._label("SIZE", "Muted"))
         self.width_spin = QDoubleSpinBox()
         self.width_spin.setRange(70, 420); self.width_spin.setValue(172); self.width_spin.setSuffix(" px")
         self.width_spin.valueChanged.connect(self.apply_size)
-        right_layout.addWidget(self.width_spin)
-        right_layout.addWidget(self._label("HEIGHT", "Muted"))
+        layout.addWidget(self.width_spin)
         self.height_spin = QDoubleSpinBox()
         self.height_spin.setRange(44, 260); self.height_spin.setValue(76); self.height_spin.setSuffix(" px")
         self.height_spin.valueChanged.connect(self.apply_size)
-        right_layout.addWidget(self.height_spin)
-        right_layout.addWidget(self._label("CONNECTOR STYLE", "Muted"))
+        layout.addWidget(self.height_spin)
+        layout.addWidget(self._label("CONNECTOR", "Muted"))
         self.edge_style = QComboBox()
         self.edge_style.addItems(["Elbow", "Straight", "Curved"])
         self.edge_style.currentIndexChanged.connect(self.apply_edge_style)
-        right_layout.addWidget(self.edge_style)
-        right_layout.addWidget(self._label("CONNECTOR LABEL", "Muted"))
+        layout.addWidget(self.edge_style)
         self.edge_label = QLineEdit()
-        self.edge_label.setPlaceholderText("e.g. Yes / No")
+        self.edge_label.setPlaceholderText("Connector label")
         self.edge_label.editingFinished.connect(self.apply_edge_label)
-        right_layout.addWidget(self.edge_label)
-        right_layout.addSpacing(8)
-        right_layout.addWidget(self._button("Delete selected", self.delete_selected))
-        right_layout.addWidget(self._button("Duplicate", self.duplicate_selected))
-        right_layout.addStretch()
-        right_layout.addWidget(self._label("FLOWDESK  •  LOCAL-FIRST", "Muted"))
-
-        splitter.addWidget(left); splitter.addWidget(center); splitter.addWidget(right)
-        splitter.setSizes([205, 850, 230])
+        layout.addWidget(self.edge_label)
+        layout.addWidget(self._button("Duplicate", self.duplicate_selected))
+        layout.addWidget(self._button("Delete selected", self.delete_selected))
+        layout.addStretch()
+        self.selection_count_label = self._label("0 selected items", "Muted")
+        layout.addWidget(self.selection_count_label)
+        splitter.addWidget(right)
+        splitter.setSizes([900, 245])
+        splitter.setStretchFactor(0, 1)
         root.addWidget(splitter, 1)
         self._history = []
         self._history_index = -1
         self._record_history()
+
+    def _add_picked_shape(self):
+        index = self.shape_picker.currentIndex()
+        if 0 <= index < len(NODE_TYPES):
+            self.add_from_palette(NODE_TYPES[index][1])
+
+    def fit_canvas(self):
+        if self.scene.items():
+            self.view.fitInView(self.scene.itemsBoundingRect().adjusted(-100, -100, 100, 100), Qt.AspectRatioMode.KeepAspectRatio)
+        else:
+            self.view.centerOn(0, 0)
 
     def _panel(self, title):
         panel = QFrame()
