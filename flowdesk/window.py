@@ -6,9 +6,11 @@ from PySide6.QtGui import QAction, QKeySequence, QIcon
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow, QGraphicsView,
     QGraphicsOpacityEffect, QInputDialog, QLineEdit, QMenu, QPushButton,
-    QStackedWidget, QToolBar, QVBoxLayout, QWidget,
+    QStackedWidget, QToolBar, QVBoxLayout, QWidget, QDialog,
+    QListWidget, QTextEdit, QMessageBox,
 )
 from flowdesk.database import Database
+from flowdesk.recovery import RecoveryManager
 from flowdesk.settings_manager import SettingsManager
 from flowdesk.settings_page import SettingsPage
 from flowdesk.studios.flowchart import FlowchartStudio
@@ -441,6 +443,97 @@ class PlaceholderPage(QWidget):
         layout.addStretch()
 
 
+class RecoveryCenter(QDialog):
+    """Browse automatic local snapshots and restore a selected resource version."""
+
+    def __init__(self, database, parent=None):
+        super().__init__(parent)
+        self.database = database
+        self.recovery = RecoveryManager(database)
+        self.setWindowTitle("Flowdesk Recovery Center")
+        self.resize(760, 500)
+        layout = QVBoxLayout(self)
+        heading = QLabel("Recovery Center")
+        heading.setObjectName("PageTitle")
+        layout.addWidget(heading)
+        hint = QLabel("Previous versions are captured automatically when a saved resource changes.")
+        hint.setObjectName("Muted")
+        layout.addWidget(hint)
+        split = QSplitter(Qt.Orientation.Horizontal)
+        self.snapshot_list = QListWidget()
+        self.snapshot_list.currentRowChanged.connect(self.preview)
+        split.addWidget(self.snapshot_list)
+        self.preview_text = QTextEdit()
+        self.preview_text.setReadOnly(True)
+        split.addWidget(self.preview_text)
+        split.setSizes([290, 450])
+        layout.addWidget(split, 1)
+        actions = QHBoxLayout()
+        self.status = QLabel("Select a previous version to preview it.")
+        self.status.setObjectName("Muted")
+        actions.addWidget(self.status, 1)
+        restore = QPushButton("Restore selected version")
+        restore.setObjectName("Primary")
+        restore.clicked.connect(self.restore_selected)
+        actions.addWidget(restore)
+        refresh = QPushButton("Refresh")
+        refresh.setObjectName("Secondary")
+        refresh.clicked.connect(self.refresh)
+        actions.addWidget(refresh)
+        layout.addLayout(actions)
+        self.refresh()
+
+    def refresh(self):
+        self.snapshots = self.recovery.recent(200)
+        self.snapshot_list.clear()
+        for row in self.snapshots:
+            label = f'{row["title"] or "Untitled"}  ·  {row["resource_type"]}  ·  {row["created_at"]}'
+            self.snapshot_list.addItem(label)
+        if self.snapshots:
+            self.snapshot_list.setCurrentRow(0)
+        else:
+            self.preview_text.clear()
+            self.status.setText("No recovery versions yet. They appear after a saved resource is edited.")
+
+    def preview(self, index):
+        if not 0 <= index < len(getattr(self, "snapshots", [])):
+            self.preview_text.clear()
+            return
+        row = self.snapshots[index]
+        self.preview_text.setPlainText(
+            f'Title: {row["title"]}\nType: {row["resource_type"]}\n'
+            f'Saved: {row["created_at"]}\n\n{row["content"]}'
+        )
+        self.status.setText(f'Previous version of resource {row["resource_id"]}')
+
+    def restore_selected(self):
+        index = self.snapshot_list.currentRow()
+        if not 0 <= index < len(getattr(self, "snapshots", [])):
+            return
+        snapshot = self.snapshots[index]
+        answer = QMessageBox.question(
+            self,
+            "Restore previous version?",
+            "This will replace the current saved content with the selected version. "
+            "The current version is preserved as another recovery snapshot.",
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        current = self.database.get_resource(snapshot["resource_id"])
+        if current is not None:
+            self.recovery.capture(
+                current["id"], current["resource_type"],
+                current["title"], current["content"],
+            )
+        restored = self.recovery.restore(snapshot["id"])
+        if restored is None:
+            QMessageBox.warning(self, "Restore unavailable", "This recovery version no longer exists.")
+            self.refresh()
+            return
+        self.status.setText("Previous version restored. Reopen the resource to refresh its editor.")
+        QMessageBox.information(self, "Version restored", "The saved resource has been restored.")
+
+
 class MainWindow(QMainWindow):
     def __init__(self, database: Database, settings: SettingsManager | None = None):
         super().__init__()
@@ -529,6 +622,9 @@ class MainWindow(QMainWindow):
         self.global_search.textChanged.connect(self._search_resources)
         self.global_search.returnPressed.connect(self._open_first_search_result)
         top_layout.addWidget(self.global_search)
+        self.recovery_button = make_button("Recovery", "IconButton")
+        self.recovery_button.clicked.connect(self.open_recovery_center)
+        top_layout.addWidget(self.recovery_button)
         self.mode_button = make_button("Standard Mode", "IconButton")
         self.mode_button.setCheckable(True)
         self.mode_button.toggled.connect(self._set_advanced_mode)
@@ -559,6 +655,10 @@ class MainWindow(QMainWindow):
         self._add_shortcuts()
         self.settings.settings_changed.connect(self._on_setting_changed)
         self._restore_start_page()
+
+    def open_recovery_center(self):
+        dialog = RecoveryCenter(self.database, self)
+        dialog.exec()
 
     def _sync_mode_button(self):
         advanced = self.settings.get("mode") == "advanced"
