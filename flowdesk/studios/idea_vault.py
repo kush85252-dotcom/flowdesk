@@ -8,9 +8,10 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QMessageBox,
     QPushButton, QSplitter, QStackedWidget, QTextEdit, QVBoxLayout, QWidget,
-    QComboBox, QInputDialog,
+    QComboBox, QInputDialog, QGridLayout,
 )
 from flowdesk.studios.mindmap import MindMapStudio
+from flowdesk.studios.editors import ResourceLinksPanel
 
 
 def _label(text, name=None):
@@ -91,17 +92,47 @@ class IdeaVaultStudio(QWidget):
             "Your ideas, in one place.",
             "Capture a thought, give it room to grow, and connect it to the bigger picture.",
         )
+        top = QHBoxLayout()
         self.overview_stats = _label("", "PanelTitle")
-        layout.addWidget(self.overview_stats)
-        actions = QHBoxLayout()
-        actions.addWidget(_button("＋  New idea", self.new_idea, True))
-        actions.addWidget(_button("Browse all ideas", lambda: self.navigate(1)))
-        actions.addStretch()
-        layout.addLayout(actions)
-        layout.addWidget(_label("RECENTLY UPDATED", "Tagline"))
-        self.recent_list = QListWidget()
-        self.recent_list.itemDoubleClicked.connect(self._open_recent)
-        layout.addWidget(self.recent_list, 1)
+        top.addWidget(self.overview_stats)
+        top.addStretch()
+        top.addWidget(_button("＋  Capture idea", self.new_idea, True))
+        top.addWidget(_button("All ideas", lambda: self.navigate(1)))
+        layout.addLayout(top)
+
+        layout.addWidget(_label("IDEA BOARD", "Tagline"))
+        board = QGridLayout()
+        board.setContentsMargins(0, 0, 0, 0)
+        board.setHorizontalSpacing(10)
+        board.setVerticalSpacing(8)
+        self.board_lanes = {}
+        lane_specs = (
+            ("Inbox", "New thoughts"),
+            ("Exploring", "Questions & discovery"),
+            ("In progress", "Being developed"),
+            ("Ready", "Ready to use"),
+            ("On hold", "Paused for later"),
+        )
+        for column, (status, hint) in enumerate(lane_specs):
+            lane = QFrame()
+            lane.setObjectName("Panel")
+            lane_layout = QVBoxLayout(lane)
+            lane_layout.setContentsMargins(10, 11, 10, 10)
+            lane_layout.setSpacing(7)
+            heading = QHBoxLayout()
+            heading.addWidget(_label(status.upper(), "PanelTitle"))
+            heading.addStretch()
+            count = _label("0", "Tagline")
+            heading.addWidget(count)
+            lane_layout.addLayout(heading)
+            lane_layout.addWidget(_label(hint, "Muted"))
+            cards = QListWidget()
+            cards.setObjectName("IdeaBoardLane")
+            cards.itemDoubleClicked.connect(self._open_recent)
+            lane_layout.addWidget(cards, 1)
+            self.board_lanes[status] = (cards, count)
+            board.addWidget(lane, 0, column)
+        layout.addLayout(board, 1)
         return page
 
     def _build_ideas(self):
@@ -148,6 +179,8 @@ class IdeaVaultStudio(QWidget):
         editor_layout.addLayout(meta)
         self.idea_collection = QComboBox()
         editor_layout.addWidget(self.idea_collection)
+        self.links_panel = ResourceLinksPanel(database, lambda: self.current_idea_id)
+        editor_layout.addWidget(self.links_panel)
         footer = QHBoxLayout()
         self.editor_status = _label("Ideas stay local.", "Muted")
         footer.addWidget(self.editor_status)
@@ -330,11 +363,22 @@ class IdeaVaultStudio(QWidget):
         ideas = [r for r in self._rows("idea") if not self._decode(r).get("archived")]
         collections = self._rows("idea-collection")
         self.overview_stats.setText(
-            f"{len(ideas)} ideas     ·     {len(collections)} collections"
+            f"{len(ideas)} active ideas     ·     {len(collections)} collections"
         )
-        self.recent_list.clear()
-        for row in ideas[:8]:
-            self.recent_list.addItem(row["title"])
+        lanes = self.board_lanes
+        for cards, count in lanes.values():
+            cards.clear()
+        totals = {status: 0 for status in lanes}
+        for row in ideas:
+            data = self._decode(row)
+            status = data.get("status", "Inbox")
+            if status not in lanes:
+                status = "Inbox"
+            cards, count = lanes[status]
+            cards.addItem(row["title"] or "Untitled idea")
+            totals[status] += 1
+        for status, (cards, count) in lanes.items():
+            count.setText(str(totals[status]))
 
     def _open_recent(self, item):
         self.navigate(1)
@@ -381,6 +425,7 @@ class IdeaVaultStudio(QWidget):
         self.idea_status.setCurrentText(data.get("status", "Inbox"))
         self._refresh_collection_combo(data.get("collection_id"))
         self.editor_status.setText("Last updated: " + (row["updated_at"] or "just now"))
+        self.links_panel.refresh()
 
     def _refresh_collection_combo(self, selected=None):
         self.idea_collection.blockSignals(True)
@@ -401,6 +446,7 @@ class IdeaVaultStudio(QWidget):
         self.idea_tags.clear()
         self.idea_status.setCurrentText("Inbox")
         self._refresh_collection_combo()
+        self.links_panel.refresh()
         self.idea_title.setFocus()
 
     def save_idea(self):
@@ -426,6 +472,7 @@ class IdeaVaultStudio(QWidget):
             )
         self.current_idea_id = idea_id
         self.editor_status.setText("Saved locally.")
+        self.links_panel.refresh()
         self.refresh_all()
         self.refresh_ideas()
         for i, row in enumerate(self._ideas):

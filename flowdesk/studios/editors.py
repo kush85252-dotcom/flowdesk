@@ -1,11 +1,11 @@
 """Functional local editors for Flowdesk."""
 import json, re, uuid
 from pathlib import Path
-from PySide6.QtCore import Qt, QRegularExpression, QUrl
-from PySide6.QtGui import QAction, QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat
+from PySide6.QtCore import Qt, QRegularExpression, QUrl, QTimer
+from PySide6.QtGui import QAction, QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat, QTextDocument
 from flowdesk.studios.advanced_tools import create_advanced_panel
 from flowdesk.studios.research_browser import ResearchBrowser
-from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QTextEdit,QPlainTextEdit,QToolBar,QMessageBox,QFileDialog,QTabWidget,QPushButton,QListWidget,QSplitter,QFormLayout,QInputDialog)
+from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QTextEdit,QPlainTextEdit,QToolBar,QMessageBox,QFileDialog,QTabWidget,QPushButton,QListWidget,QListWidgetItem,QSplitter,QFormLayout,QInputDialog)
 
 def btn(text, slot, primary=False):
     b=QPushButton(text); b.setObjectName("Primary" if primary else "Secondary"); b.clicked.connect(slot); return b
@@ -44,33 +44,318 @@ class StoreEditor(QWidget):
         if rows: self.resource_id=rows[0]["id"]; self.title.setText(rows[0]["title"]); return rows[0]["content"]
         return None
 
+class ResourceLinksPanel(QWidget):
+    """Shared cross-Studio backlinks for any resource-backed editor."""
+
+    def __init__(self, db, resource_id):
+        super().__init__()
+        self.db = db
+        self.resource_id = resource_id
+        self.setObjectName("Panel")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 8, 10, 8)
+        header = QHBoxLayout()
+        header.addWidget(QLabel("CONNECTED RESOURCES"))
+        header.addStretch()
+        header.addWidget(btn("＋ Link", self.link_resource))
+        header.addWidget(btn("Unlink", self.unlink_selected))
+        layout.addLayout(header)
+        self.items = QListWidget()
+        self.items.setMaximumHeight(88)
+        layout.addWidget(self.items)
+        self.refresh()
+
+    def refresh(self):
+        self.items.clear()
+        rid = self.resource_id()
+        if not rid:
+            self.items.addItem("Save this item to connect it to other Studios.")
+            return
+        for row in self.db.get_resource_links(rid):
+            studio = {
+                "note": "Notes", "idea": "Idea Vault",
+                "research-source": "Research", "flowchart": "Flowchart",
+                "mindmap": "Mind Maps",
+            }.get(row["resource_type"], row["resource_type"].replace("-", " ").title())
+            item = QListWidgetItem(f'{row["title"]}   ·   {studio}')
+            item.setData(Qt.ItemDataRole.UserRole, row["id"])
+            item.setData(Qt.ItemDataRole.UserRole + 1, row["relationship"])
+            self.items.addItem(item)
+        if self.items.count() == 0:
+            self.items.addItem("No connections yet. Link a resource from another Studio.")
+
+    def link_resource(self):
+        rid = self.resource_id()
+        if not rid:
+            QMessageBox.information(self, "Save first", "Save this item before linking it.")
+            return
+        with self.db.connect() as connection:
+            rows = connection.execute(
+                "SELECT id, resource_type, title FROM resources WHERE id <> ? ORDER BY title COLLATE NOCASE",
+                (rid,),
+            ).fetchall()
+        if not rows:
+            QMessageBox.information(self, "No resources yet", "Create another item in a Studio first.")
+            return
+        labels = [
+            f'{row["title"]}  ·  {row["resource_type"].replace("-", " ").title()}'
+            for row in rows
+        ]
+        choice, accepted = QInputDialog.getItem(self, "Link a resource", "Connect to:", labels, 0, False)
+        if not accepted:
+            return
+        target = rows[labels.index(choice)]["id"]
+        self.db.link_resources(rid, target, "related")
+        self.db.link_resources(target, rid, "related")
+        self.refresh()
+
+    def unlink_selected(self):
+        item = self.items.currentItem()
+        rid = self.resource_id()
+        if not rid or item is None or not item.data(Qt.ItemDataRole.UserRole):
+            return
+        target = item.data(Qt.ItemDataRole.UserRole)
+        relationship = item.data(Qt.ItemDataRole.UserRole + 1) or "related"
+        self.db.unlink_resources(rid, target, relationship)
+        self.db.unlink_resources(target, rid, relationship)
+        self.refresh()
+
+
 class NotesEditor(StoreEditor):
-    kind="note"
-    def __init__(self,db):
-        super().__init__(db,"Notes Studio","Rich-text notes with formatting, headings, lists, and local saving.")
-        self.editor=QTextEdit()
+    """Library-first writing workspace with automatic local saving."""
+
+    kind = "note"
+
+    def __init__(self, db):
+        super().__init__(
+            db,
+            "Notes Studio",
+            "A quiet writing space for notes, plans, and connected thinking.",
+        )
+        self.root.setContentsMargins(18, 16, 18, 16)
+        self.root.setSpacing(10)
+
+        header = QHBoxLayout()
+        self.root.removeWidget(self.page_heading)
+        header.addWidget(self.page_heading)
+        header.addStretch()
+        self.word_count = QLabel("0 words")
+        self.word_count.setObjectName("Muted")
+        header.addWidget(self.word_count)
+        self.root.insertLayout(0, header)
+
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search your notes…")
+        self.search.textChanged.connect(self.refresh_library)
+
+        self.editor = QTextEdit()
         self.editor.setObjectName("RichTextEditor")
-        self.editor.setPlaceholderText("Start writing…\n\nCapture an idea, make a plan, or collect your thoughts.")
         self.editor.setAcceptRichText(True)
-        self.root.addWidget(self.editor,1)
-        self.advanced_panel=create_advanced_panel('notes',self)
+        self.editor.setPlaceholderText(
+            "Start with a thought…\n\nWrite freely. Your changes are saved on this device."
+        )
+
+        library = QWidget()
+        library.setObjectName("Panel")
+        library_layout = QVBoxLayout(library)
+        library_layout.setContentsMargins(12, 12, 12, 12)
+        library_layout.setSpacing(9)
+        library_layout.addWidget(QLabel("YOUR LIBRARY"))
+        library_layout.addWidget(self.search)
+        self.note_list = QListWidget()
+        self.note_list.setObjectName("NoteLibrary")
+        self.note_list.currentRowChanged.connect(self.open_note)
+        library_layout.addWidget(self.note_list, 1)
+        library_layout.addWidget(btn("＋  New note", self.new, True))
+
+        writing = QWidget()
+        writing_layout = QVBoxLayout(writing)
+        writing_layout.setContentsMargins(16, 12, 16, 12)
+        writing_layout.setSpacing(9)
+        writing_layout.addWidget(self.title)
+        toolbar = QHBoxLayout()
+        for label, callback in (
+            ("B", self.bold), ("I", self.italic), ("U", self.underline),
+            ("H1", lambda: self.set_heading(1)),
+            ("H2", lambda: self.set_heading(2)), ("• List", self.bullets),
+        ):
+            control = btn(label, callback)
+            control.setFixedWidth(48 if label != "• List" else 66)
+            toolbar.addWidget(control)
+        toolbar.addStretch()
+        self.mode_button = btn("Switch to Markdown", self.toggle_markdown)
+        toolbar.addWidget(self.mode_button)
+        self.mode_label = QLabel("RICH TEXT")
+        self.mode_label.setObjectName("Tagline")
+        toolbar.addWidget(self.mode_label)
+        writing_layout.addLayout(toolbar)
+        writing_layout.addWidget(self.editor, 1)
+        writing_layout.addWidget(self.status)
+        self.links_panel = ResourceLinksPanel(db, lambda: self.resource_id)
+        writing_layout.addWidget(self.links_panel)
+
+        workspace = QSplitter(Qt.Orientation.Horizontal)
+        workspace.setChildrenCollapsible(False)
+        workspace.addWidget(library)
+        workspace.addWidget(writing)
+        workspace.setSizes([250, 820])
+        workspace.setStretchFactor(0, 0)
+        workspace.setStretchFactor(1, 1)
+        self.root.addWidget(workspace, 1)
+
+        self.advanced_panel = create_advanced_panel("notes", self)
         self.root.addWidget(self.advanced_panel)
-        row=QHBoxLayout(); row.addWidget(self.status); row.addStretch(); row.addWidget(btn("New",self.new)); row.addWidget(btn("Save note",self.save,True)); self.root.addLayout(row)
-        data=self.latest()
-        if data: self.editor.setHtml(data)
+
+        self._loading_note = False
+        self._markdown_mode = False
+        self._autosave_timer = QTimer(self)
+        self._autosave_timer.setSingleShot(True)
+        self._autosave_timer.setInterval(850)
+        self._autosave_timer.timeout.connect(self.save)
+        self.editor.textChanged.connect(self.schedule_save)
+        self.title.textChanged.connect(self.schedule_save)
+        self.editor.textChanged.connect(self.update_word_count)
+
+        self.refresh_library()
+        self.update_word_count()
+
+    def refresh_library(self, _query=None, selected_id=None):
+        query = self.search.text().strip().casefold()
+        records = self.rows()
+        self._visible_notes = [
+            row for row in records
+            if not query or query in (row["title"] + " " + row["content"]).casefold()
+        ]
+        self.note_list.blockSignals(True)
+        self.note_list.clear()
+        for row in self._visible_notes:
+            self.note_list.addItem(row["title"] or "Untitled")
+        target = next(
+            (i for i, row in enumerate(self._visible_notes)
+             if row["id"] == (selected_id or self.resource_id)),
+            0 if self._visible_notes else -1,
+        )
+        self.note_list.setCurrentRow(target)
+        self.note_list.blockSignals(False)
+        if target >= 0:
+            self.open_note(target)
+        elif not self._visible_notes:
+            self._loading_note = True
+            self.resource_id = None
+            self.title.clear()
+            self.editor.clear()
+            self._loading_note = False
+
+    def open_note(self, index):
+        if not 0 <= index < len(getattr(self, "_visible_notes", [])):
+            return
+        row = self._visible_notes[index]
+        self._autosave_timer.stop()
+        self._loading_note = True
+        self.resource_id = row["id"]
+        self.title.setText(row["title"])
+        self._markdown_mode = False
+        self.mode_label.setText("RICH TEXT")
+        self.mode_button.setText("Switch to Markdown")
+        self.editor.setHtml(row["content"])
+        self.status.setText("Saved locally")
+        self._loading_note = False
+        self.links_panel.refresh()
+        self.update_word_count()
+
+    def schedule_save(self, *_):
+        if self._loading_note:
+            return
+        self.status.setText("Unsaved changes…")
+        self._autosave_timer.start()
+
+    def toggle_markdown(self):
+        if not self._markdown_mode:
+            markdown = self.editor.document().toMarkdown()
+            self._loading_note = True
+            self.editor.setPlainText(markdown)
+            self._markdown_mode = True
+            self.mode_label.setText("MARKDOWN")
+            self.mode_button.setText("Switch to rich text")
+            for widget in self.findChildren(QPushButton):
+                if widget.text() in ("B", "I", "U", "H1", "H2", "• List"):
+                    widget.setEnabled(False)
+            self._loading_note = False
+        else:
+            markdown = self.editor.toPlainText()
+            self._loading_note = True
+            self.editor.setMarkdown(markdown)
+            self._markdown_mode = False
+            self.mode_label.setText("RICH TEXT")
+            self.mode_button.setText("Switch to Markdown")
+            for widget in self.findChildren(QPushButton):
+                if widget.text() in ("B", "I", "U", "H1", "H2", "• List"):
+                    widget.setEnabled(True)
+            self._loading_note = False
+        self.schedule_save()
+        self.update_word_count()
+
+    def update_word_count(self):
+        words = len(self.editor.toPlainText().split())
+        self.word_count.setText(f"{words:,} words")
+
     def bold(self):
-        f=self.editor.currentCharFormat(); f.setFontWeight(QFont.Weight.Normal if f.fontWeight()==QFont.Weight.Bold else QFont.Weight.Bold); self.editor.mergeCurrentCharFormat(f)
+        fmt = self.editor.currentCharFormat()
+        fmt.setFontWeight(
+            QFont.Weight.Normal if fmt.fontWeight() == QFont.Weight.Bold
+            else QFont.Weight.Bold
+        )
+        self.editor.mergeCurrentCharFormat(fmt)
+
     def italic(self):
-        f=self.editor.currentCharFormat(); f.setFontItalic(not f.fontItalic()); self.editor.mergeCurrentCharFormat(f)
+        fmt = self.editor.currentCharFormat()
+        fmt.setFontItalic(not fmt.fontItalic())
+        self.editor.mergeCurrentCharFormat(fmt)
+
     def underline(self):
-        f=self.editor.currentCharFormat(); f.setFontUnderline(not f.fontUnderline()); self.editor.mergeCurrentCharFormat(f)
-    def set_heading(self,n):
+        fmt = self.editor.currentCharFormat()
+        fmt.setFontUnderline(not fmt.fontUnderline())
+        self.editor.mergeCurrentCharFormat(fmt)
+
+    def set_heading(self, level):
         from PySide6.QtGui import QTextBlockFormat
-        c=self.editor.textCursor(); f=QTextBlockFormat(); f.setHeadingLevel(n); c.setBlockFormat(f)
+        cursor = self.editor.textCursor()
+        block = QTextBlockFormat()
+        block.setHeadingLevel(level)
+        cursor.setBlockFormat(block)
+
     def bullets(self):
-        f=QTextListFormat(); f.setStyle(QTextListFormat.Style.ListDisc); self.editor.textCursor().insertList(f)
-    def new(self): self.resource_id=None; self.title.clear(); self.editor.clear(); self.status.setText("New note")
-    def save(self): self.save_data(self.editor.toHtml())
+        fmt = QTextListFormat()
+        fmt.setStyle(QTextListFormat.Style.ListDisc)
+        self.editor.textCursor().insertList(fmt)
+
+    def new(self):
+        self._autosave_timer.stop()
+        self._loading_note = True
+        self.resource_id = None
+        self.title.clear()
+        self.editor.clear()
+        self._markdown_mode = False
+        self.mode_label.setText("RICH TEXT")
+        self.mode_button.setText("Switch to Markdown")
+        self._loading_note = False
+        self.status.setText("New note · changes save automatically")
+        self.links_panel.refresh()
+        self.title.setFocus()
+        self.update_word_count()
+
+    def save(self):
+        self._autosave_timer.stop()
+        if self._markdown_mode:
+            markdown_document = QTextDocument()
+            markdown_document.setMarkdown(self.editor.toPlainText())
+            content = markdown_document.toHtml()
+        else:
+            content = self.editor.toHtml()
+        self.save_data(content)
+        self.refresh_library(selected_id=self.resource_id)
+        self.links_panel.refresh()
+        self.status.setText("All changes saved locally")
 
 class ResearchEditor(StoreEditor):
     """Research library paired with a real embedded web browser."""
@@ -121,6 +406,8 @@ class ResearchEditor(StoreEditor):
         details_layout.addLayout(form)
         details_layout.addWidget(QLabel("Your notes"))
         details_layout.addWidget(self.notes, 1)
+        self.links_panel = ResourceLinksPanel(db, lambda: self.resource_id)
+        details_layout.addWidget(self.links_panel)
         right.addWidget(details)
         right.setStretchFactor(0, 5)
         right.setStretchFactor(1, 1)
@@ -216,6 +503,7 @@ class ResearchEditor(StoreEditor):
         source_url = data.get("url", "")
         self.url.setText(source_url)
         self.notes.setPlainText(data.get("notes", ""))
+        self.links_panel.refresh()
         if source_url:
             self.browser.load_url(source_url)
 
@@ -227,6 +515,7 @@ class ResearchEditor(StoreEditor):
         self.title.clear()
         self.url.clear()
         self.notes.clear()
+        self.links_panel.refresh()
         self.status.setText("New research source")
         self.title.setFocus()
 
@@ -238,6 +527,7 @@ class ResearchEditor(StoreEditor):
             "notes": self.notes.toPlainText(),
         }, ensure_ascii=False))
         self.refresh(selected_id=self.resource_id)
+        self.links_panel.refresh()
 
     def save_current_page(self):
         current_url = self.browser.current_url()

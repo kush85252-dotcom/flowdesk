@@ -483,7 +483,7 @@ class MainWindow(QMainWindow):
 
         self.pages = QStackedWidget()
         self.nav_buttons = []
-        self.flowchart = FlowchartStudio()
+        self.flowchart = FlowchartStudio(database)
         self.idea_vault = IdeaVaultStudio(database)
         self.notes = NotesEditor(database)
         self.research = ResearchEditor(database)
