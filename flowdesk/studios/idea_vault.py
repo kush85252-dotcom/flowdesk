@@ -505,7 +505,7 @@ class IdeaVaultStudio(QWidget):
         warning = "Permanently delete this idea?"
         if linked:
             warning += (
-                f"\\n\\nThis idea has {len(linked)} connected resource(s). "
+                f"\n\nThis idea has {len(linked)} connected resource(s). "
                 "Deleting it will also remove those links, but the other resources will remain."
             )
         answer = QMessageBox.question(self, "Delete idea", warning)
