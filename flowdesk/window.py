@@ -1,11 +1,12 @@
 """Main Flowdesk window and polished workspace dashboard."""
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QPropertyAnimation, QEasingCurve
 from pathlib import Path
 
 from PySide6.QtGui import QAction, QKeySequence, QIcon
 from PySide6.QtWidgets import (
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-    QGraphicsView, QInputDialog, QPushButton, QStackedWidget, QToolBar, QVBoxLayout, QWidget,
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow, QGraphicsView,
+    QGraphicsOpacityEffect, QInputDialog, QLineEdit, QMenu, QPushButton,
+    QStackedWidget, QToolBar, QVBoxLayout, QWidget,
 )
 from flowdesk.database import Database
 from flowdesk.settings_manager import SettingsManager
@@ -20,8 +21,8 @@ STYLESHEET = """
 QMainWindow, QWidget#Root, QWidget#Content { background: #0d1420; color: #e7edf7; }
 QWidget { color: #e7edf7; }
 QFrame#Sidebar {
-    background: #101a29;
-    border-right: 1px solid #202d40;
+    background: #0f1927;
+    border-right: 1px solid #26364b;
 }
 QLabel#BrandMark {
     background: #4f8cff; color: #ffffff; border-radius: 11px;
@@ -38,9 +39,10 @@ QPushButton#NavButton {
     background: transparent; color: #bdcadd; border: 0; border-radius: 9px;
     padding: 11px 12px; text-align: left; font-size: 12px; font-weight: 600;
 }
-QPushButton#NavButton:hover { background: #1a2940; color: #edf4ff; }
+QPushButton#NavButton:hover { background: #1a2b42; color: #edf4ff; padding-left: 16px; }
 QPushButton#NavButton:checked {
-    background: #1c3454; color: #8db9ff; border: 1px solid #294b76;
+    background: #1b3555; color: #9bc4ff; border: 1px solid #355a86;
+    border-left: 3px solid #62a0ff; padding-left: 9px;
 }
 QFrame#SidebarFooter {
     background: #142238; border: 1px solid #263b59; border-radius: 12px;
@@ -49,8 +51,13 @@ QLabel#FooterTitle { color: #dce8fb; font-size: 11px; font-weight: 700; }
 QLabel#FooterText { color: #b2c2d7; font-size: 10px; }
 QWidget#Content { background: #0d1420; }
 QFrame#Topbar {
-    background: #111c2b; border: 1px solid #202d40; border-radius: 13px;
+    background: #111d2d; border: 1px solid #26384f; border-radius: 13px;
 }
+QLineEdit#GlobalSearch {
+    background: #0b1523; border: 1px solid #2b405c; border-radius: 9px;
+    color: #e7edf7; padding: 9px 13px; min-width: 250px; max-width: 360px;
+}
+QLineEdit#GlobalSearch:focus { border: 1px solid #568fe8; background: #101e30; }
 QLabel#Breadcrumb { color: #c1cee0; font-size: 12px; font-weight: 600; }
 QPushButton#IconButton {
     background: #1a293d; border: 1px solid #2b3c53; border-radius: 9px;
@@ -514,6 +521,14 @@ class MainWindow(QMainWindow):
         self.page_label = make_label("Overview", "Breadcrumb")
         top_layout.addWidget(self.page_label)
         top_layout.addStretch()
+        self.global_search = QLineEdit()
+        self.global_search.setObjectName("GlobalSearch")
+        self.global_search.setPlaceholderText("Search everything…")
+        self.global_search.setClearButtonEnabled(True)
+        self.global_search.setToolTip("Search notes, ideas, and research sources · Ctrl+K")
+        self.global_search.textChanged.connect(self._search_resources)
+        self.global_search.returnPressed.connect(self._open_first_search_result)
+        top_layout.addWidget(self.global_search)
         self.mode_button = make_button("Standard Mode", "IconButton")
         self.mode_button.setCheckable(True)
         self.mode_button.toggled.connect(self._set_advanced_mode)
@@ -530,6 +545,13 @@ class MainWindow(QMainWindow):
         self.studio_toolbar.setMinimumHeight(42)
         content_layout.addWidget(self.studio_toolbar)
         content_layout.addWidget(self.pages, 1)
+
+        self._page_opacity = QGraphicsOpacityEffect(self.pages)
+        self._page_opacity.setOpacity(1.0)
+        self.pages.setGraphicsEffect(self._page_opacity)
+        self._page_fade = QPropertyAnimation(self._page_opacity, b"opacity", self)
+        self._page_fade.setDuration(150)
+        self._page_fade.setEasingCurve(QEasingCurve.Type.OutCubic)
 
         root_layout.addWidget(sidebar)
         root_layout.addWidget(content, 1)
@@ -664,13 +686,103 @@ class MainWindow(QMainWindow):
         self.studio_toolbar.setVisible(1 <= index <= 4)
 
     def navigate(self, index):
-        self.pages.setCurrentIndex(index)
+        self._animate_page_change(index)
         for i, button in enumerate(self.nav_buttons):
             button.setChecked(i == index)
         self.page_label.setText(self.nav_buttons[index].text().split("    ", 1)[-1])
         self._populate_studio_toolbar(index)
 
+    def _search_resources(self, query):
+        """Search all saved resource types and show a compact result menu."""
+        query = query.strip()
+        if not query:
+            if hasattr(self, "_search_menu"):
+                self._search_menu.hide()
+            return
+        with self.database.connect() as connection:
+            rows = connection.execute(
+                """SELECT id, resource_type, title, updated_at
+                   FROM resources
+                   WHERE title LIKE ? OR content LIKE ?
+                   ORDER BY updated_at DESC LIMIT 12""",
+                (f"%{query}%", f"%{query}%"),
+            ).fetchall()
+        menu = getattr(self, "_search_menu", None)
+        if menu is None:
+            menu = QMenu(self)
+            self._search_menu = menu
+        menu.clear()
+        self._search_results = list(rows)
+        labels = {
+            "note": "Notes",
+            "idea": "Idea Vault",
+            "research-source": "Research",
+            "flowchart": "Flowchart",
+            "mindmap": "Idea Vault",
+        }
+        for index, row in enumerate(rows):
+            studio = labels.get(row["resource_type"], row["resource_type"].replace("-", " ").title())
+            action = menu.addAction(f'{row["title"]}    ·    {studio}')
+            action.triggered.connect(
+                lambda checked=False, i=index: self._open_search_result(i)
+            )
+        if not rows:
+            empty = menu.addAction("No matching resources")
+            empty.setEnabled(False)
+        menu.popup(self.global_search.mapToGlobal(
+            self.global_search.rect().bottomLeft()
+        ))
+
+    def _open_first_search_result(self):
+        if getattr(self, "_search_results", None):
+            self._open_search_result(0)
+
+    def _open_search_result(self, index):
+        rows = getattr(self, "_search_results", [])
+        if not 0 <= index < len(rows):
+            return
+        row = rows[index]
+        kind = row["resource_type"]
+        if kind == "note":
+            self.navigate(3)
+            self.notes.resource_id = row["id"]
+            self.notes.title.setText(row["title"])
+            self.notes.editor.setHtml(row["content"])
+            self.notes.status.setText("Opened from global search")
+        elif kind == "research-source":
+            self.navigate(4)
+            self.research.refresh(selected_id=row["id"])
+        elif kind == "idea":
+            self.navigate(2)
+            self.idea_vault.navigate(1)
+            match = next(
+                (i for i, item in enumerate(self.idea_vault._ideas)
+                 if item["id"] == row["id"]),
+                -1,
+            )
+            if match >= 0:
+                self.idea_vault.idea_list.setCurrentRow(match)
+        elif kind in ("flowchart", "mindmap"):
+            self.navigate(1 if kind == "flowchart" else 2)
+        self.global_search.clear()
+        if hasattr(self, "_search_menu"):
+            self._search_menu.hide()
+
+    def _animate_page_change(self, index):
+        if self.pages.currentIndex() == index:
+            return
+        self._page_fade.stop()
+        self._page_opacity.setOpacity(0.88)
+        self.pages.setCurrentIndex(index)
+        self._page_fade.setStartValue(0.88)
+        self._page_fade.setEndValue(1.0)
+        self._page_fade.start()
+
     def _add_shortcuts(self):
+        search_action = QAction(self)
+        search_action.setShortcut(QKeySequence("Ctrl+K"))
+        search_action.triggered.connect(self.global_search.setFocus)
+        self.addAction(search_action)
         delete_action = QAction(self)
         delete_action.setShortcut(QKeySequence.StandardKey.Delete)
         delete_action.triggered.connect(self.flowchart.delete_selected)
