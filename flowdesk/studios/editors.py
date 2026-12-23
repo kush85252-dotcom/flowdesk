@@ -2,7 +2,7 @@
 import json, re, uuid
 from pathlib import Path
 from PySide6.QtCore import Qt, QRegularExpression, QUrl, QTimer
-from PySide6.QtGui import QAction, QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat
+from PySide6.QtGui import QAction, QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat, QTextDocument
 from flowdesk.studios.advanced_tools import create_advanced_panel
 from flowdesk.studios.research_browser import ResearchBrowser
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QTextEdit,QPlainTextEdit,QToolBar,QMessageBox,QFileDialog,QTabWidget,QPushButton,QListWidget,QListWidgetItem,QSplitter,QFormLayout,QInputDialog)
@@ -340,12 +340,19 @@ class NotesEditor(StoreEditor):
         self.mode_button.setText("Switch to Markdown")
         self._loading_note = False
         self.status.setText("New note · changes save automatically")
+        self.links_panel.refresh()
         self.title.setFocus()
         self.update_word_count()
 
     def save(self):
         self._autosave_timer.stop()
-        self.save_data(self.editor.toHtml())
+        if self._markdown_mode:
+            markdown_document = QTextDocument()
+            markdown_document.setMarkdown(self.editor.toPlainText())
+            content = markdown_document.toHtml()
+        else:
+            content = self.editor.toHtml()
+        self.save_data(content)
         self.refresh_library(selected_id=self.resource_id)
         self.links_panel.refresh()
         self.status.setText("All changes saved locally")
@@ -508,6 +515,7 @@ class ResearchEditor(StoreEditor):
         self.title.clear()
         self.url.clear()
         self.notes.clear()
+        self.links_panel.refresh()
         self.status.setText("New research source")
         self.title.setFocus()
 
