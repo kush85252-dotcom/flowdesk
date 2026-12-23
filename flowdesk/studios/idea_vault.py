@@ -501,7 +501,14 @@ class IdeaVaultStudio(QWidget):
     def delete_idea(self):
         if not self.current_idea_id:
             return
-        answer = QMessageBox.question(self, "Delete idea", "Permanently delete this idea?")
+        linked = self.db.get_resource_links(self.current_idea_id)
+        warning = "Permanently delete this idea?"
+        if linked:
+            warning += (
+                f"\n\nThis idea has {len(linked)} connected resource(s). "
+                "Deleting it will also remove those links, but the other resources will remain."
+            )
+        answer = QMessageBox.question(self, "Delete idea", warning)
         if answer != QMessageBox.StandardButton.Yes:
             return
         with self.db.connect() as connection:

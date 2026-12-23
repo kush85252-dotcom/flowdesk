@@ -49,6 +49,33 @@ class SharedResourceTests(unittest.TestCase):
         self.assertIsNone(self.database.get_resource("idea-1"))
         self.assertIsNotNone(self.database.get_resource("note-1"))
 
+    def test_resource_updates_automatically_snapshot_previous_version(self):
+        self.database.update_resource("note-1", "Renamed note", "Updated text")
+        snapshots = self.database.list_recovery_snapshots()
+        self.assertEqual(len(snapshots), 1)
+        self.assertEqual(snapshots[0]["resource_id"], "note-1")
+        self.assertEqual(snapshots[0]["resource_type"], "note")
+        self.assertEqual(snapshots[0]["title"], "Workspace notes")
+        self.assertEqual(snapshots[0]["content"], "Some text")
+
+    def test_unchanged_update_does_not_create_recovery_snapshot(self):
+        self.database.update_resource("note-1", "Workspace notes", "Some text")
+        self.assertEqual(self.database.list_recovery_snapshots(), [])
+
+    def test_editor_style_upsert_also_creates_recovery_snapshot(self):
+        with self.database.connect() as connection:
+            connection.execute(
+                """INSERT INTO resources(id, resource_type, title, content)
+                   VALUES (?, ?, ?, ?)
+                   ON CONFLICT(id) DO UPDATE SET
+                       title=excluded.title, content=excluded.content""",
+                ("idea-1", "idea", "Edited idea", "Changed idea"),
+            )
+        snapshots = self.database.list_recovery_snapshots()
+        self.assertEqual(len(snapshots), 1)
+        self.assertEqual(snapshots[0]["resource_id"], "idea-1")
+        self.assertEqual(snapshots[0]["title"], "Connected idea")
+
     def test_self_links_are_rejected(self):
         with self.assertRaises(ValueError):
             self.database.link_resources("note-1", "note-1")

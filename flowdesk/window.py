@@ -6,9 +6,11 @@ from PySide6.QtGui import QAction, QKeySequence, QIcon
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow, QGraphicsView,
     QGraphicsOpacityEffect, QInputDialog, QLineEdit, QMenu, QPushButton,
-    QStackedWidget, QToolBar, QVBoxLayout, QWidget,
+    QStackedWidget, QToolBar, QVBoxLayout, QWidget, QDialog,
+    QListWidget, QTextEdit, QMessageBox,
 )
 from flowdesk.database import Database
+from flowdesk.recovery import RecoveryManager
 from flowdesk.settings_manager import SettingsManager
 from flowdesk.settings_page import SettingsPage
 from flowdesk.studios.flowchart import FlowchartStudio
@@ -303,7 +305,49 @@ QToolTip {
     border: 1px solid #3a5576;
     padding: 5px 7px;
 }
-"""
+
+/* V2 visual system: a quieter graphite shell with sharper studio identity. */
+QMainWindow, QWidget#Root, QWidget#Content { background: #090f18; color: #e6edf7; }
+QFrame#Sidebar { background: #0b131f; border-right: 1px solid #1d2b3d; }
+QLabel#BrandMark { background: #70a7ff; color: #07111e; border-radius: 12px; font-size: 19px; font-weight: 900; }
+QLabel#Brand { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: #f3f7ff; }
+QLabel#Tagline { color: #7488a2; font-size: 9px; font-weight: 800; letter-spacing: 2px; }
+QLabel#SectionLabel { color: #60748e; font-size: 9px; font-weight: 850; letter-spacing: 1.8px; padding: 18px 11px 8px; }
+QPushButton#NavButton { background: transparent; color: #91a2b8; border: 1px solid transparent; border-radius: 10px; padding: 12px 13px; text-align: left; font-size: 12px; font-weight: 650; }
+QPushButton#NavButton:hover { background: #131f2e; color: #eef5ff; padding-left: 16px; }
+QPushButton#NavButton:checked { background: #172a40; color: #a9ccff; border: 1px solid #294768; border-left: 3px solid #78adff; padding-left: 10px; }
+QFrame#SidebarFooter { background: #101d2c; border: 1px solid #20344c; border-radius: 13px; }
+QLabel#FooterTitle { color: #dce9fa; font-size: 10px; font-weight: 800; }
+QLabel#FooterText { color: #8296b0; font-size: 10px; }
+QFrame#Topbar { background: #0e1927; border: 1px solid #1e3045; border-radius: 12px; }
+QLineEdit#GlobalSearch { background: #09131f; border: 1px solid #263a52; border-radius: 10px; color: #edf4ff; padding: 10px 14px; min-width: 290px; max-width: 390px; }
+QLineEdit#GlobalSearch:focus { border: 1px solid #6da5fa; background: #101e2e; }
+QLabel#Breadcrumb { color: #e4edf9; font-size: 13px; font-weight: 750; }
+QPushButton#IconButton { background: #142338; border: 1px solid #2a405b; border-radius: 9px; color: #b8cbe3; padding: 9px 12px; font-size: 11px; font-weight: 650; }
+QPushButton#IconButton:hover { background: #1c3450; color: #fff; }
+QPushButton#Primary { background: #75aaff; color: #081321; border: 1px solid #91bbff; border-radius: 9px; padding: 10px 15px; font-size: 11px; font-weight: 800; }
+QPushButton#Primary:hover { background: #a0c5ff; }
+QPushButton#Secondary { background: #142235; color: #c9d8eb; border: 1px solid #2a4059; border-radius: 9px; padding: 9px 13px; font-size: 11px; font-weight: 650; }
+QPushButton#Secondary:hover { background: #1b3049; border-color: #46688f; }
+QLabel#HeroTitle { color: #f2f6fc; font-size: 31px; font-weight: 800; letter-spacing: -0.8px; }
+QFrame#Hero { background: #12243a; border: 1px solid #2b4a6d; border-radius: 18px; }
+QFrame#Panel, QFrame#StudioCard { background: #0f1a28; border: 1px solid #203147; border-radius: 14px; }
+QFrame#StudioCard:hover { border: 1px solid #527db0; background: #142438; }
+QLabel#PageTitle { color: #f1f5fb; font-size: 25px; font-weight: 800; letter-spacing: -0.5px; }
+QLabel#Muted { color: #91a3ba; font-size: 11px; }
+QToolBar#StudioToolbar { background: #0e1a29; border: 1px solid #1e3045; border-radius: 11px; spacing: 7px; padding: 6px 8px; }
+QToolBar#StudioToolbar QToolButton { background: #142338; color: #b9cbe0; border: 1px solid #243a53; border-radius: 7px; padding: 7px 12px; font-size: 11px; font-weight: 650; }
+QToolBar#StudioToolbar QToolButton:hover { background: #203a58; border-color: #4a719d; color: #fff; }
+QLineEdit, QTextEdit, QPlainTextEdit, QListWidget, QComboBox { background: #09131f; color: #e5edf8; border: 1px solid #26384e; border-radius: 9px; padding: 9px 11px; selection-background-color: #315b91; }
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QListWidget:focus, QComboBox:focus { border: 1px solid #649be5; }
+QTextEdit#RichTextEditor { background: #0b1521; border: 1px solid #1e3045; border-radius: 13px; padding: 22px 26px; font-size: 14px; }
+QGraphicsView#MindMapCanvas { background: #080f18; border: 1px solid #1d2d40; border-radius: 12px; }
+QSplitter::handle { background: #0a121d; width: 5px; }
+QSplitter::handle:hover { background: #416a9d; }
+QScrollBar:vertical { background: #0a121d; width: 9px; margin: 3px; border-radius: 4px; }
+QScrollBar::handle:vertical { background: #2b4059; min-height: 28px; border-radius: 4px; }
+QScrollBar::handle:vertical:hover { background: #496b91; }
+\n"""
 
 
 def make_label(text, object_name=None):
@@ -441,6 +485,92 @@ class PlaceholderPage(QWidget):
         layout.addStretch()
 
 
+class RecoveryCenter(QDialog):
+    """Browse automatic local snapshots and restore a selected resource version."""
+
+    def __init__(self, database, parent=None):
+        super().__init__(parent)
+        self.database = database
+        self.recovery = RecoveryManager(database)
+        self.setWindowTitle("Flowdesk Recovery Center")
+        self.resize(760, 500)
+        layout = QVBoxLayout(self)
+        heading = QLabel("Recovery Center")
+        heading.setObjectName("PageTitle")
+        layout.addWidget(heading)
+        hint = QLabel("Previous versions are captured automatically when a saved resource changes.")
+        hint.setObjectName("Muted")
+        layout.addWidget(hint)
+        split = QSplitter(Qt.Orientation.Horizontal)
+        self.snapshot_list = QListWidget()
+        self.snapshot_list.currentRowChanged.connect(self.preview)
+        split.addWidget(self.snapshot_list)
+        self.preview_text = QTextEdit()
+        self.preview_text.setReadOnly(True)
+        split.addWidget(self.preview_text)
+        split.setSizes([290, 450])
+        layout.addWidget(split, 1)
+        actions = QHBoxLayout()
+        self.status = QLabel("Select a previous version to preview it.")
+        self.status.setObjectName("Muted")
+        actions.addWidget(self.status, 1)
+        restore = QPushButton("Restore selected version")
+        restore.setObjectName("Primary")
+        restore.clicked.connect(self.restore_selected)
+        actions.addWidget(restore)
+        refresh = QPushButton("Refresh")
+        refresh.setObjectName("Secondary")
+        refresh.clicked.connect(self.refresh)
+        actions.addWidget(refresh)
+        layout.addLayout(actions)
+        self.refresh()
+
+    def refresh(self):
+        self.snapshots = self.recovery.recent(200)
+        self.snapshot_list.clear()
+        for row in self.snapshots:
+            label = f'{row["title"] or "Untitled"}  ·  {row["resource_type"]}  ·  {row["created_at"]}'
+            self.snapshot_list.addItem(label)
+        if self.snapshots:
+            self.snapshot_list.setCurrentRow(0)
+        else:
+            self.preview_text.clear()
+            self.status.setText("No recovery versions yet. They appear after a saved resource is edited.")
+
+    def preview(self, index):
+        if not 0 <= index < len(getattr(self, "snapshots", [])):
+            self.preview_text.clear()
+            return
+        row = self.snapshots[index]
+        self.preview_text.setPlainText(
+            f'Title: {row["title"]}\nType: {row["resource_type"]}\n'
+            f'Saved: {row["created_at"]}\n\n{row["content"]}'
+        )
+        self.status.setText(f'Previous version of resource {row["resource_id"]}')
+
+    def restore_selected(self):
+        index = self.snapshot_list.currentRow()
+        if not 0 <= index < len(getattr(self, "snapshots", [])):
+            return
+        snapshot = self.snapshots[index]
+        answer = QMessageBox.question(
+            self,
+            "Restore previous version?",
+            "This will replace the current saved content with the selected version. "
+            "The current version is preserved as another recovery snapshot.",
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        # The database update trigger preserves the current version automatically.
+        restored = self.recovery.restore(snapshot["id"])
+        if restored is None:
+            QMessageBox.warning(self, "Restore unavailable", "This recovery version no longer exists.")
+            self.refresh()
+            return
+        self.status.setText("Previous version restored. Reopen the resource to refresh its editor.")
+        QMessageBox.information(self, "Version restored", "The saved resource has been restored.")
+
+
 class MainWindow(QMainWindow):
     def __init__(self, database: Database, settings: SettingsManager | None = None):
         super().__init__()
@@ -464,9 +594,9 @@ class MainWindow(QMainWindow):
 
         sidebar = QFrame()
         sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(238)
+        sidebar.setFixedWidth(252)
         side = QVBoxLayout(sidebar)
-        side.setContentsMargins(17, 22, 17, 17)
+        side.setContentsMargins(18, 24, 18, 18)
         side.setSpacing(4)
 
         brand_row = QHBoxLayout()
@@ -511,13 +641,14 @@ class MainWindow(QMainWindow):
         content = QWidget()
         content.setObjectName("Content")
         content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(22, 17, 22, 18)
-        content_layout.setSpacing(16)
+        content_layout.setContentsMargins(24, 20, 24, 22)
+        content_layout.setSpacing(13)
 
         topbar = QFrame()
         topbar.setObjectName("Topbar")
+        self.topbar = topbar
         top_layout = QHBoxLayout(topbar)
-        top_layout.setContentsMargins(15, 10, 14, 10)
+        top_layout.setContentsMargins(18, 12, 17, 12)
         self.page_label = make_label("Overview", "Breadcrumb")
         top_layout.addWidget(self.page_label)
         top_layout.addStretch()
@@ -529,6 +660,9 @@ class MainWindow(QMainWindow):
         self.global_search.textChanged.connect(self._search_resources)
         self.global_search.returnPressed.connect(self._open_first_search_result)
         top_layout.addWidget(self.global_search)
+        self.recovery_button = make_button("Recovery", "IconButton")
+        self.recovery_button.clicked.connect(self.open_recovery_center)
+        top_layout.addWidget(self.recovery_button)
         self.mode_button = make_button("Standard Mode", "IconButton")
         self.mode_button.setCheckable(True)
         self.mode_button.toggled.connect(self._set_advanced_mode)
@@ -542,7 +676,7 @@ class MainWindow(QMainWindow):
         self.studio_toolbar.setMovable(False)
         self.studio_toolbar.setFloatable(False)
         self.studio_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        self.studio_toolbar.setMinimumHeight(42)
+        self.studio_toolbar.setMinimumHeight(48)
         content_layout.addWidget(self.studio_toolbar)
         content_layout.addWidget(self.pages, 1)
 
@@ -559,6 +693,10 @@ class MainWindow(QMainWindow):
         self._add_shortcuts()
         self.settings.settings_changed.connect(self._on_setting_changed)
         self._restore_start_page()
+
+    def open_recovery_center(self):
+        dialog = RecoveryCenter(self.database, self)
+        dialog.exec()
 
     def _sync_mode_button(self):
         advanced = self.settings.get("mode") == "advanced"
@@ -690,6 +828,16 @@ class MainWindow(QMainWindow):
         for i, button in enumerate(self.nav_buttons):
             button.setChecked(i == index)
         self.page_label.setText(self.nav_buttons[index].text().split("    ", 1)[-1])
+        # Each Studio gets its own restrained identity inside the shared V2 shell.
+        accents = {
+            0: "#75aaff", 1: "#65a9ff", 2: "#b69aff",
+            3: "#70d6c3", 4: "#e8b875", 5: "#91a8c7",
+        }
+        accent = accents.get(index, "#75aaff")
+        self.page_label.setStyleSheet(f"color: {accent}; font-weight: 800;")
+        self.topbar.setStyleSheet(
+            f"QFrame#Topbar {{ border-top: 2px solid {accent}; }}"
+        )
         self._populate_studio_toolbar(index)
 
     def _search_resources(self, query):
