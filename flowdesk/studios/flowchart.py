@@ -9,6 +9,7 @@ from PySide6.QtGui import (
     QColor, QBrush, QFont, QImage, QPainter, QPainterPath, QPen, QPolygonF,
 )
 from flowdesk.studios.advanced_tools import create_advanced_panel
+from flowdesk.studios.editors import ResourceLinksPanel
 
 from PySide6.QtWidgets import (
     QComboBox, QDoubleSpinBox, QFileDialog, QFrame, QGraphicsItem,
@@ -523,12 +524,26 @@ class FlowView(QGraphicsView):
 
 
 class FlowchartStudio(QWidget):
-    def __init__(self):
+    def __init__(self, database=None):
         super().__init__()
+        self.db = database
+        self.resource_id = "flowchart-workspace"
         self.nodes = []
         self.edges = []
         self.current_path = None
         self._build_ui()
+        saved = self.db.get_resource(self.resource_id) if self.db else None
+        if saved and saved["content"]:
+            try:
+                self.load_project_data(json.loads(saved["content"]))
+            except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+                self._create_starter_diagram()
+        else:
+            self._create_starter_diagram()
+        self.view.centerOn(0, 40)
+        self._record_history()
+
+    def _create_starter_diagram(self):
         self.add_node("Start", "terminator", QPointF(0, -180))
         self.add_node("Process", "process", QPointF(0, -40))
         self.add_node("Decision?", "decision", QPointF(0, 110))
@@ -537,7 +552,6 @@ class FlowchartStudio(QWidget):
         self._connect_pair(self.nodes[1], self.nodes[2])
         self._connect_pair(self.nodes[2], self.nodes[3])
         self.scene.clearSelection()
-        self.view.centerOn(0, 40)
 
     def set_advanced_mode(self, enabled):
         self.advanced_panel.setVisible(bool(enabled))
@@ -681,7 +695,7 @@ class FlowchartStudio(QWidget):
         right_layout.addWidget(self._button("Delete selected", self.delete_selected))
         right_layout.addWidget(self._button("Duplicate", self.duplicate_selected))
         right_layout.addStretch()
-        right_layout.addWidget(self._label("FLOWDESK  •  LOCAL-FIRST", "Muted"))
+        if self.db is not None:\n            self.links_panel = ResourceLinksPanel(self.db, lambda: self.resource_id)\n            right_layout.addWidget(self.links_panel)\n        right_layout.addWidget(self._label("FLOWDESK  •  LOCAL-FIRST", "Muted"))
 
         self.palette_panel = left
         self.inspector_panel = right
@@ -1066,6 +1080,20 @@ class FlowchartStudio(QWidget):
         self._history.append(snapshot)
         if len(self._history) > 80: self._history.pop(0)
         self._history_index = len(self._history)-1
+        self._persist_resource(snapshot)
+
+    def _persist_resource(self, snapshot=None):
+        if self.db is None:
+            return
+        data = snapshot if snapshot is not None else self._serialize()
+        content = json.dumps(data, ensure_ascii=False)
+        existing = self.db.get_resource(self.resource_id)
+        if existing:
+            self.db.update_resource(self.resource_id, "Flowchart Workspace", content)
+        else:
+            self.db.create_resource(self.resource_id, "flowchart", "Flowchart Workspace", content)
+        if hasattr(self, "links_panel"):
+            self.links_panel.refresh()
 
     def _restore_snapshot(self, data):
         self.scene.clear(); self.nodes.clear(); self.edges.clear()
@@ -1079,6 +1107,7 @@ class FlowchartStudio(QWidget):
                 self._connect_pair(by_id[record["source"]], by_id[record["target"]],
                                    record["label"], record["style"], record["stroke"], record.get("source_port", "auto"))
         self.scene.clearSelection(); self.inspect_item(None)
+        self._persist_resource(data)
 
     def undo(self):
         if self._history_index > 0:
