@@ -300,6 +300,7 @@ class NotesEditor(StoreEditor):
     def save(self):
         if self._loading_note:
             return
+        self._autosave_timer.stop()
         title = self.title.text().strip() or "Untitled"
         self.title.setText(title)
         content = self.editor.toPlainText() if self._markdown_mode else self.editor.toHtml()
