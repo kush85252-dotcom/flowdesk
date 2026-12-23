@@ -646,6 +646,7 @@ class MainWindow(QMainWindow):
 
         topbar = QFrame()
         topbar.setObjectName("Topbar")
+        self.topbar = topbar
         top_layout = QHBoxLayout(topbar)
         top_layout.setContentsMargins(18, 12, 17, 12)
         self.page_label = make_label("Overview", "Breadcrumb")
@@ -827,6 +828,16 @@ class MainWindow(QMainWindow):
         for i, button in enumerate(self.nav_buttons):
             button.setChecked(i == index)
         self.page_label.setText(self.nav_buttons[index].text().split("    ", 1)[-1])
+        # Each Studio gets its own restrained identity inside the shared V2 shell.
+        accents = {
+            0: "#75aaff", 1: "#65a9ff", 2: "#b69aff",
+            3: "#70d6c3", 4: "#e8b875", 5: "#91a8c7",
+        }
+        accent = accents.get(index, "#75aaff")
+        self.page_label.setStyleSheet(f"color: {accent}; font-weight: 800;")
+        self.topbar.setStyleSheet(
+            f"QFrame#Topbar {{ border-top: 2px solid {accent}; }}"
+        )
         self._populate_studio_toolbar(index)
 
     def _search_resources(self, query):
