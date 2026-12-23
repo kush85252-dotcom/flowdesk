@@ -144,3 +144,104 @@ class Database:
                 "DELETE FROM recovery_snapshots WHERE id = ?", (snapshot_id,)
             )
             return cursor.rowcount == 1
+
+    def create_resource(self, resource_id, resource_type, title, content=""):
+        """Create a resource with a stable ID shared by all Studios."""
+        if not all(isinstance(value, str) and value for value in (
+            resource_id, resource_type, title
+        )):
+            raise ValueError("Resource ID, type, and title are required.")
+        if not isinstance(content, str):
+            raise TypeError("Resource content must be a string.")
+        with self.connect() as connection:
+            connection.execute(
+                """INSERT INTO resources(id, resource_type, title, content)
+                   VALUES (?, ?, ?, ?)""",
+                (resource_id, resource_type, title, content),
+            )
+        return resource_id
+
+    def update_resource(self, resource_id, title, content):
+        """Update a resource without changing its stable identity or type."""
+        if not isinstance(resource_id, str) or not resource_id:
+            raise ValueError("A resource ID is required.")
+        if not isinstance(title, str) or not isinstance(content, str):
+            raise TypeError("Resource title and content must be strings.")
+        with self.connect() as connection:
+            cursor = connection.execute(
+                """UPDATE resources SET title = ?, content = ?,
+                       updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
+                (title, content, resource_id),
+            )
+            return cursor.rowcount == 1
+
+    def get_resource(self, resource_id):
+        if not isinstance(resource_id, str) or not resource_id:
+            raise ValueError("A resource ID is required.")
+        with self.connect() as connection:
+            return connection.execute(
+                """SELECT id, resource_type, title, content, created_at, updated_at
+                   FROM resources WHERE id = ?""",
+                (resource_id,),
+            ).fetchone()
+
+    def link_resources(self, source_id, target_id, relationship="related"):
+        """Create a directed relationship; callers may create a reciprocal link."""
+        if not all(isinstance(value, str) and value for value in (
+            source_id, target_id, relationship
+        )):
+            raise ValueError("Both resource IDs and a relationship are required.")
+        if source_id == target_id:
+            raise ValueError("A resource cannot be linked to itself.")
+        with self.connect() as connection:
+            connection.execute(
+                """INSERT INTO resource_links(source_id, target_id, relationship)
+                   VALUES (?, ?, ?)
+                   ON CONFLICT(source_id, target_id, relationship) DO NOTHING""",
+                (source_id, target_id, relationship),
+            )
+            row = connection.execute(
+                """SELECT source_id, target_id, relationship, created_at
+                   FROM resource_links
+                   WHERE source_id = ? AND target_id = ? AND relationship = ?""",
+                (source_id, target_id, relationship),
+            ).fetchone()
+            return row
+
+    def unlink_resources(self, source_id, target_id, relationship="related"):
+        with self.connect() as connection:
+            cursor = connection.execute(
+                """DELETE FROM resource_links
+                   WHERE source_id = ? AND target_id = ? AND relationship = ?""",
+                (source_id, target_id, relationship),
+            )
+            return cursor.rowcount > 0
+
+    def get_resource_links(self, resource_id):
+        """Return both outgoing and incoming links with the opposite resource."""
+        if not isinstance(resource_id, str) or not resource_id:
+            raise ValueError("A resource ID is required.")
+        with self.connect() as connection:
+            return connection.execute(
+                """SELECT r.id, r.resource_type, r.title, r.updated_at,
+                          l.relationship, l.created_at,
+                          CASE WHEN l.source_id = ? THEN 'outgoing'
+                               ELSE 'incoming' END AS direction
+                   FROM resource_links AS l
+                   JOIN resources AS r
+                     ON r.id = CASE WHEN l.source_id = ? THEN l.target_id
+                                    ELSE l.source_id END
+                   WHERE l.source_id = ? OR l.target_id = ?
+                   ORDER BY r.updated_at DESC, r.title COLLATE NOCASE""",
+                (resource_id, resource_id, resource_id, resource_id),
+            ).fetchall()
+
+    def delete_resource(self, resource_id):
+        """Delete a resource; SQLite cascades its links and preserves other items."""
+        if not isinstance(resource_id, str) or not resource_id:
+            raise ValueError("A resource ID is required.")
+        with self.connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM resources WHERE id = ?", (resource_id,)
+            )
+            return cursor.rowcount == 1
