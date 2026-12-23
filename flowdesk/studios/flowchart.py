@@ -695,7 +695,10 @@ class FlowchartStudio(QWidget):
         right_layout.addWidget(self._button("Delete selected", self.delete_selected))
         right_layout.addWidget(self._button("Duplicate", self.duplicate_selected))
         right_layout.addStretch()
-        if self.db is not None:\n            self.links_panel = ResourceLinksPanel(self.db, lambda: self.resource_id)\n            right_layout.addWidget(self.links_panel)\n        right_layout.addWidget(self._label("FLOWDESK  •  LOCAL-FIRST", "Muted"))
+        if self.db is not None:
+            self.links_panel = ResourceLinksPanel(self.db, lambda: self.resource_id)
+            right_layout.addWidget(self.links_panel)
+        right_layout.addWidget(self._label("FLOWDESK  •  LOCAL-FIRST", "Muted"))
 
         self.palette_panel = left
         self.inspector_panel = right
