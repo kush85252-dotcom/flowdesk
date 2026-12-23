@@ -683,7 +683,9 @@ class FlowchartStudio(QWidget):
         right_layout.addStretch()
         right_layout.addWidget(self._label("FLOWDESK  •  LOCAL-FIRST", "Muted"))
 
-        self.palette_panel = left\n        self.inspector_panel = right\n        splitter.addWidget(left); splitter.addWidget(center); splitter.addWidget(right)
+        self.palette_panel = left
+        self.inspector_panel = right
+        splitter.addWidget(left); splitter.addWidget(center); splitter.addWidget(right)
         splitter.setSizes([205, 850, 230])
         root.addWidget(splitter, 1)
         self._history = []
