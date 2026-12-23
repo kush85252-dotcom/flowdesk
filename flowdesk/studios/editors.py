@@ -106,6 +106,8 @@ class NotesEditor(StoreEditor):
             control.setFixedWidth(48 if label != "• List" else 66)
             toolbar.addWidget(control)
         toolbar.addStretch()
+        self.mode_button = btn("Switch to Markdown", self.toggle_markdown)
+        toolbar.addWidget(self.mode_button)
         self.mode_label = QLabel("RICH TEXT")
         self.mode_label.setObjectName("Tagline")
         toolbar.addWidget(self.mode_label)
@@ -126,6 +128,7 @@ class NotesEditor(StoreEditor):
         self.root.addWidget(self.advanced_panel)
 
         self._loading_note = False
+        self._markdown_mode = False
         self._autosave_timer = QTimer(self)
         self._autosave_timer.setSingleShot(True)
         self._autosave_timer.setInterval(850)
@@ -172,6 +175,9 @@ class NotesEditor(StoreEditor):
         self._loading_note = True
         self.resource_id = row["id"]
         self.title.setText(row["title"])
+        self._markdown_mode = False
+        self.mode_label.setText("RICH TEXT")
+        self.mode_button.setText("Switch to Markdown")
         self.editor.setHtml(row["content"])
         self.status.setText("Saved locally")
         self._loading_note = False
@@ -182,6 +188,32 @@ class NotesEditor(StoreEditor):
             return
         self.status.setText("Unsaved changes…")
         self._autosave_timer.start()
+
+    def toggle_markdown(self):
+        if not self._markdown_mode:
+            markdown = self.editor.document().toMarkdown()
+            self._loading_note = True
+            self.editor.setPlainText(markdown)
+            self._markdown_mode = True
+            self.mode_label.setText("MARKDOWN")
+            self.mode_button.setText("Switch to rich text")
+            for widget in self.findChildren(QPushButton):
+                if widget.text() in ("B", "I", "U", "H1", "H2", "• List"):
+                    widget.setEnabled(False)
+            self._loading_note = False
+        else:
+            markdown = self.editor.toPlainText()
+            self._loading_note = True
+            self.editor.setMarkdown(markdown)
+            self._markdown_mode = False
+            self.mode_label.setText("RICH TEXT")
+            self.mode_button.setText("Switch to Markdown")
+            for widget in self.findChildren(QPushButton):
+                if widget.text() in ("B", "I", "U", "H1", "H2", "• List"):
+                    widget.setEnabled(True)
+            self._loading_note = False
+        self.schedule_save()
+        self.update_word_count()
 
     def update_word_count(self):
         words = len(self.editor.toPlainText().split())
@@ -223,6 +255,9 @@ class NotesEditor(StoreEditor):
         self.resource_id = None
         self.title.clear()
         self.editor.clear()
+        self._markdown_mode = False
+        self.mode_label.setText("RICH TEXT")
+        self.mode_button.setText("Switch to Markdown")
         self._loading_note = False
         self.status.setText("New note · changes save automatically")
         self.title.setFocus()
