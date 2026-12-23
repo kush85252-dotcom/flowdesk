@@ -519,12 +519,7 @@ class RecoveryCenter(QDialog):
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
-        current = self.database.get_resource(snapshot["resource_id"])
-        if current is not None:
-            self.recovery.capture(
-                current["id"], current["resource_type"],
-                current["title"], current["content"],
-            )
+        # The database update trigger preserves the current version automatically.
         restored = self.recovery.restore(snapshot["id"])
         if restored is None:
             QMessageBox.warning(self, "Restore unavailable", "This recovery version no longer exists.")
