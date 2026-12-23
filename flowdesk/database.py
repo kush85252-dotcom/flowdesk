@@ -69,6 +69,26 @@ class Database:
                     ON recovery_snapshots(resource_id, created_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_recovery_created
                     ON recovery_snapshots(created_at DESC);
+
+                -- Capture the previous version whenever any Studio updates a resource.
+                -- This works for both Database.update_resource and editor UPSERT writes.
+                CREATE TRIGGER IF NOT EXISTS resources_recovery_before_update
+                BEFORE UPDATE OF title, content ON resources
+                WHEN OLD.title IS NOT NEW.title OR OLD.content IS NOT NEW.content
+                BEGIN
+                    INSERT INTO recovery_snapshots
+                        (resource_id, resource_type, title, content)
+                    VALUES
+                        (OLD.id, OLD.resource_type, OLD.title, OLD.content);
+                    DELETE FROM recovery_snapshots
+                    WHERE resource_id = OLD.id
+                      AND id NOT IN (
+                          SELECT id FROM recovery_snapshots
+                          WHERE resource_id = OLD.id
+                          ORDER BY created_at DESC, id DESC
+                          LIMIT 20
+                      );
+                END;
             """)
 
     def save_recovery_snapshot(
