@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt, QRegularExpression, QUrl, QTimer
 from PySide6.QtGui import QAction, QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextListFormat
 from flowdesk.studios.advanced_tools import create_advanced_panel
 from flowdesk.studios.research_browser import ResearchBrowser
-from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QTextEdit,QPlainTextEdit,QToolBar,QMessageBox,QFileDialog,QTabWidget,QPushButton,QListWidget,QSplitter,QFormLayout,QInputDialog)
+from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QTextEdit,QPlainTextEdit,QToolBar,QMessageBox,QFileDialog,QTabWidget,QPushButton,QListWidget,QListWidgetItem,QSplitter,QFormLayout,QInputDialog)
 
 def btn(text, slot, primary=False):
     b=QPushButton(text); b.setObjectName("Primary" if primary else "Secondary"); b.clicked.connect(slot); return b
@@ -43,6 +43,83 @@ class StoreEditor(QWidget):
         rows=self.rows()
         if rows: self.resource_id=rows[0]["id"]; self.title.setText(rows[0]["title"]); return rows[0]["content"]
         return None
+
+class ResourceLinksPanel(QWidget):
+    """Shared cross-Studio backlinks for any resource-backed editor."""
+
+    def __init__(self, db, resource_id):
+        super().__init__()
+        self.db = db
+        self.resource_id = resource_id
+        self.setObjectName("Panel")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 8, 10, 8)
+        header = QHBoxLayout()
+        header.addWidget(QLabel("CONNECTED RESOURCES"))
+        header.addStretch()
+        header.addWidget(btn("＋ Link", self.link_resource))
+        header.addWidget(btn("Unlink", self.unlink_selected))
+        layout.addLayout(header)
+        self.items = QListWidget()
+        self.items.setMaximumHeight(88)
+        layout.addWidget(self.items)
+        self.refresh()
+
+    def refresh(self):
+        self.items.clear()
+        rid = self.resource_id()
+        if not rid:
+            self.items.addItem("Save this item to connect it to other Studios.")
+            return
+        for row in self.db.get_resource_links(rid):
+            studio = {
+                "note": "Notes", "idea": "Idea Vault",
+                "research-source": "Research", "flowchart": "Flowchart",
+                "mindmap": "Mind Maps",
+            }.get(row["resource_type"], row["resource_type"].replace("-", " ").title())
+            item = QListWidgetItem(f'{row["title"]}   ·   {studio}')
+            item.setData(Qt.ItemDataRole.UserRole, row["id"])
+            item.setData(Qt.ItemDataRole.UserRole + 1, row["relationship"])
+            self.items.addItem(item)
+        if self.items.count() == 0:
+            self.items.addItem("No connections yet. Link a resource from another Studio.")
+
+    def link_resource(self):
+        rid = self.resource_id()
+        if not rid:
+            QMessageBox.information(self, "Save first", "Save this item before linking it.")
+            return
+        with self.db.connect() as connection:
+            rows = connection.execute(
+                "SELECT id, resource_type, title FROM resources WHERE id <> ? ORDER BY title COLLATE NOCASE",
+                (rid,),
+            ).fetchall()
+        if not rows:
+            QMessageBox.information(self, "No resources yet", "Create another item in a Studio first.")
+            return
+        labels = [
+            f'{row["title"]}  ·  {row["resource_type"].replace("-", " ").title()}'
+            for row in rows
+        ]
+        choice, accepted = QInputDialog.getItem(self, "Link a resource", "Connect to:", labels, 0, False)
+        if not accepted:
+            return
+        target = rows[labels.index(choice)]["id"]
+        self.db.link_resources(rid, target, "related")
+        self.db.link_resources(target, rid, "related")
+        self.refresh()
+
+    def unlink_selected(self):
+        item = self.items.currentItem()
+        rid = self.resource_id()
+        if not rid or item is None or not item.data(Qt.ItemDataRole.UserRole):
+            return
+        target = item.data(Qt.ItemDataRole.UserRole)
+        relationship = item.data(Qt.ItemDataRole.UserRole + 1) or "related"
+        self.db.unlink_resources(rid, target, relationship)
+        self.db.unlink_resources(target, rid, relationship)
+        self.refresh()
+
 
 class NotesEditor(StoreEditor):
     """Library-first writing workspace with automatic local saving."""
@@ -114,6 +191,8 @@ class NotesEditor(StoreEditor):
         writing_layout.addLayout(toolbar)
         writing_layout.addWidget(self.editor, 1)
         writing_layout.addWidget(self.status)
+        self.links_panel = ResourceLinksPanel(db, lambda: self.resource_id)
+        writing_layout.addWidget(self.links_panel)
 
         workspace = QSplitter(Qt.Orientation.Horizontal)
         workspace.setChildrenCollapsible(False)
@@ -181,6 +260,7 @@ class NotesEditor(StoreEditor):
         self.editor.setHtml(row["content"])
         self.status.setText("Saved locally")
         self._loading_note = False
+        self.links_panel.refresh()
         self.update_word_count()
 
     def schedule_save(self, *_):
@@ -267,6 +347,7 @@ class NotesEditor(StoreEditor):
         self._autosave_timer.stop()
         self.save_data(self.editor.toHtml())
         self.refresh_library(selected_id=self.resource_id)
+        self.links_panel.refresh()
         self.status.setText("All changes saved locally")
 
 class ResearchEditor(StoreEditor):
@@ -318,6 +399,8 @@ class ResearchEditor(StoreEditor):
         details_layout.addLayout(form)
         details_layout.addWidget(QLabel("Your notes"))
         details_layout.addWidget(self.notes, 1)
+        self.links_panel = ResourceLinksPanel(db, lambda: self.resource_id)
+        details_layout.addWidget(self.links_panel)
         right.addWidget(details)
         right.setStretchFactor(0, 5)
         right.setStretchFactor(1, 1)
@@ -413,6 +496,7 @@ class ResearchEditor(StoreEditor):
         source_url = data.get("url", "")
         self.url.setText(source_url)
         self.notes.setPlainText(data.get("notes", ""))
+        self.links_panel.refresh()
         if source_url:
             self.browser.load_url(source_url)
 
@@ -435,6 +519,7 @@ class ResearchEditor(StoreEditor):
             "notes": self.notes.toPlainText(),
         }, ensure_ascii=False))
         self.refresh(selected_id=self.resource_id)
+        self.links_panel.refresh()
 
     def save_current_page(self):
         current_url = self.browser.current_url()
