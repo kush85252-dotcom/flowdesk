@@ -2,12 +2,57 @@
 
 All notable changes to Flowdesk are documented here.
 
-Entries under **Unreleased** describe changes that are part of the current development line and have not yet been assigned to a numbered changelog release.
+## [Unreleased] - Flowdesk 2.0 development
 
-## [Unreleased]
+Flowdesk 2.0 is a major workspace redesign. This section records the V2 work currently present in the development branch. It is not a stable-release announcement.
 
-### Version
-- Updated the documented current development version to 1.2.
+### Added
+
+#### Connected workspace
+- Added a shared local resource model for content used across Studios.
+- Added cross-Studio resource-link APIs and link support in Idea Vault, Notes, Research, and Flowchart.
+- Connected Flowchart Studio to the shared local resource database.
+- Added resource-link handling when creating items and preserving Markdown content.
+- Added a warning before deleting ideas that have links from other Studios.
+
+#### Recovery
+- Added automatic version-recovery snapshots across Studio resource write paths.
+- Added a user-facing Recovery Center to inspect and restore resource versions.
+- Added tests for automatic snapshots across resource write paths and recovery/restore behavior.
+- Prevented unnecessary duplicate snapshots when restoring a resource version.
+
+#### V2 workspace and Studio redesign
+- Redesigned the desktop application shell and Studio navigation.
+- Added a global search entry point to the V2 workspace.
+- Introduced a refreshed workspace visual system.
+- Added distinct visual accents for each Studio.
+- Rebuilt Notes as a library-first writing workspace.
+- Added a Markdown and rich-text editing mode switch in Notes.
+- Reworked Idea Vault Overview into a five-lane visual board.
+- Added focusable canvas workspace panels.
+
+### Improved
+- Improved cross-Studio resource-link handling and startup behavior in Idea Vault.
+- Improved Flowchart workspace resource-panel integration and initialization before autosaving.
+- Preserved Markdown content when creating resources and refreshed resource links accordingly.
+- Improved deletion messaging for linked resources.
+- Refined the V2 workspace layout and Studio-specific visual hierarchy.
+
+### V2 architecture decisions
+- Studio connections are integrated through shared resources and cross-Studio links.
+- Notes supports both Markdown and rich-text editing modes.
+- Recovery is automatic, with a user-facing Recovery Center for restoring prior versions.
+
+### Still to verify before a stable V2 release
+- Complete regression testing across all four Studios and their cross-Studio link workflows.
+- Verify recovery behavior for create, edit, delete, and restore scenarios in normal application use.
+- Verify that linked-resource warnings and navigation behave consistently across all Studios.
+- Verify the complete end-to-end `.flowdesk` project workflow in the running application.
+- Validate Windows packaging and release documentation against the final build.
+
+---
+
+## [1.2] - Previous development line
 
 ### Added
 
@@ -87,7 +132,7 @@ Entries under **Unreleased** describe changes that are part of the current devel
 - Connected the supported Studios' Advanced Mode tools to the global settings value.
 - Replaced Pseudocode Studio navigation with Research Studio and retained read compatibility for older `.flowdesk` projects.
 - Removed the non-functional “Jump to a Studio” top-bar search and its unused navigation handler and styling.
-- Updated the README to reflect the current pre-release status and distinguish the standalone diagram format from the native workspace container.
+- Updated the README to distinguish the standalone diagram format from the native workspace container.
 
 ### Reliability and validation
 - Strengthened native project archive validation, including manifest and project metadata checks.
@@ -104,10 +149,3 @@ Entries under **Unreleased** describe changes that are part of the current devel
 - `.flowdesk` is the whole-workspace project container (FFX).
 - These formats are separate and are not interchangeable.
 - The automated project archive tests cover the `.flowdesk` archive implementation. A complete end-to-end `.flowdesk` workflow in the running application still needs verification.
-
-### Remaining V1 work
-- Verify complete `.flowdesk` project creation, opening, saving, and data preservation across all four Studios in the running application.
-- Test additional project scenarios, including invalid or damaged files and recovery behavior.
-- Complete broader Studio workflow and regression testing.
-- Finish application polish and validate Windows 10/11 packaging.
-- Review documentation against the final shipped behavior before the stable release.
